@@ -42,6 +42,8 @@ const defaultTab = async ({ res }, { config, context }) =>
     Object.values(tab.params).forEach(param => route.push(param))
     const query = Object.entries(tab.query || {}).map(([key, value]) => `${ key }=${ value }`)
     route = `/${ route.join("/") }?${ query.join("&") }`
+    // bo2 uses hash routing: /bo2/#/index/... (not /bo2/index/...)
+    if (route.startsWith("/bo2/")) route = `/bo2/#${route.slice(4)}`
     return res.redirect(route)
 }
 
