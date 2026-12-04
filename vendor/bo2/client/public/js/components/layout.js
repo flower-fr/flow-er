@@ -2,10 +2,10 @@
  * Layout — horizontal FL-UI navbar on top + centered content.
  */
 
-import { h, initials } from "../core/dom.js?v=88"
-import { getState, logout } from "../core/store.js?v=88"
-import { navigate } from "../core/router.js?v=88"
-import { toast } from "../components/toast.js?v=88"
+import { h, initials } from "../core/dom.js?v=89"
+import { getState, logout } from "../core/store.js?v=89"
+import { navigate } from "../core/router.js?v=89"
+import { toast } from "../components/toast.js?v=89"
 
 const NAV_ITEMS = [
     { path: "/", icon: "📊", label: "Dashboard" },

@@ -2,13 +2,13 @@
  * Users view — CRUD with FL-UI styles.
  */
 
-import { h, escapeHtml, formatDate } from "../core/dom.js?v=88"
-import { layout } from "../components/layout.js?v=88"
-import { createDataTable } from "../components/dataTable.js?v=88"
-import { openModal, confirmDialog } from "../components/modal.js?v=88"
-import { createForm } from "../components/form.js?v=88"
-import { toast } from "../components/toast.js?v=88"
-import { mockApi } from "../services/mockData.js?v=88"
+import { h, escapeHtml, formatDate } from "../core/dom.js?v=89"
+import { layout } from "../components/layout.js?v=89"
+import { createDataTable } from "../components/dataTable.js?v=89"
+import { openModal, confirmDialog } from "../components/modal.js?v=89"
+import { createForm } from "../components/form.js?v=89"
+import { toast } from "../components/toast.js?v=89"
+import { mockApi } from "../services/mockData.js?v=89"
 
 const ROLE_OPTIONS = [
     { value: "Administrator", label: "Administrator" },

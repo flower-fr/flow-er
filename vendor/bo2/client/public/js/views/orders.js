@@ -2,11 +2,11 @@
  * Orders view — list with statuses, FL-UI styles.
  */
 
-import { h, escapeHtml, formatPrice, formatDate } from "../core/dom.js?v=88"
-import { layout } from "../components/layout.js?v=88"
-import { createDataTable } from "../components/dataTable.js?v=88"
-import { openModal } from "../components/modal.js?v=88"
-import { mockApi } from "../services/mockData.js?v=88"
+import { h, escapeHtml, formatPrice, formatDate } from "../core/dom.js?v=89"
+import { layout } from "../components/layout.js?v=89"
+import { createDataTable } from "../components/dataTable.js?v=89"
+import { openModal } from "../components/modal.js?v=89"
+import { mockApi } from "../services/mockData.js?v=89"
 
 const orderStatusBadge = (status) => {
     const map = { "Delivered": "badge-success", "In progress": "badge-info", "Preparing": "badge-warning", "Cancelled": "badge-danger" }

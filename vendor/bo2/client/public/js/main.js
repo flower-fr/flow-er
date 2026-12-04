@@ -3,19 +3,19 @@
  * Registers routes, applies the auth guard, starts the router.
  */
 
-import { route, beforeEach, notFound, startRouter, navigate, getCurrentPath } from "./core/router.js?v=88"
-import { getState, restoreSession } from "./core/store.js?v=88"
-import { h } from "./core/dom.js?v=88"
+import { route, beforeEach, notFound, startRouter, navigate, getCurrentPath } from "./core/router.js?v=89"
+import { getState, restoreSession } from "./core/store.js?v=89"
+import { h } from "./core/dom.js?v=89"
 
-import { loginView } from "./views/login.js?v=88"
-import { dashboardView } from "./views/dashboard.js?v=88"
-import { usersView } from "./views/users.js?v=88"
-import { productsView } from "./views/products.js?v=88"
-import { ordersView } from "./views/orders.js?v=88"
-import { settingsView } from "./views/settings.js?v=88"
-import { renderBoPage, computeInitialWhere } from "./core/engine.js?v=88"
-import { layout } from "./components/layout.js?v=88"
-import { renderBoNavbar } from "./components/navbar.js?v=88"
+import { loginView } from "./views/login.js?v=89"
+import { dashboardView } from "./views/dashboard.js?v=89"
+import { usersView } from "./views/users.js?v=89"
+import { productsView } from "./views/products.js?v=89"
+import { ordersView } from "./views/orders.js?v=89"
+import { settingsView } from "./views/settings.js?v=89"
+import { renderBoPage, computeInitialWhere } from "./core/engine.js?v=89"
+import { layout } from "./components/layout.js?v=89"
+import { renderBoNavbar } from "./components/navbar.js?v=89"
 
 // Demo route: renders a viewModel-driven page from doc/example-viewModel-*/
 async function demoViewModelView(params) {
@@ -178,7 +178,13 @@ async function boIndexView(params) {
     try {
         navbarEl = await renderBoNavbar({ app: params.application, tab: params.tab })
         const u = navbarEl._config && navbarEl._config.user
-        if (u) userRole = Array.isArray(u.role) ? u.role[0] : u.role
+        if (u) {
+            userRole = Array.isArray(u.role) ? u.role[0] : u.role
+            // Theme comes from the session user (profile.theme loaded in the JWT at login)
+            if (u.theme === "dark" || u.theme === "light") {
+                document.documentElement.setAttribute("data-mode", u.theme)
+            }
+        }
     } catch {
         navbarEl = null
     }

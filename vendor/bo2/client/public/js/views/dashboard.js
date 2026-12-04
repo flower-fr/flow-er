@@ -2,9 +2,9 @@
  * Dashboard view — stats + bar chart, FL-UI styles.
  */
 
-import { h, formatPrice } from "../core/dom.js?v=88"
-import { layout } from "../components/layout.js?v=88"
-import { mockApi } from "../services/mockData.js?v=88"
+import { h, formatPrice } from "../core/dom.js?v=89"
+import { layout } from "../components/layout.js?v=89"
+import { mockApi } from "../services/mockData.js?v=89"
 
 export async function dashboardView() {
     const stats = await mockApi.getStats()

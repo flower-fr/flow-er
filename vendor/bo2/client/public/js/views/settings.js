@@ -2,11 +2,11 @@
  * Settings view — form with FL-UI styles.
  */
 
-import { h } from "../core/dom.js?v=88"
-import { layout } from "../components/layout.js?v=88"
-import { createForm } from "../components/form.js?v=88"
-import { toast } from "../components/toast.js?v=88"
-import { getState } from "../core/store.js?v=88"
+import { h } from "../core/dom.js?v=89"
+import { layout } from "../components/layout.js?v=89"
+import { createForm } from "../components/form.js?v=89"
+import { toast } from "../components/toast.js?v=89"
+import { getState } from "../core/store.js?v=89"
 
 export function settingsView() {
     const { user } = getState()
