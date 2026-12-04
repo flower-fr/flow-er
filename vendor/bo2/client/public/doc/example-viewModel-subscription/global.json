@@ -1,0 +1,20 @@
+{
+    "actions": {
+        "export": {
+            "type": "link",
+            "controller": "bo",
+            "action": "export",
+            "entity": "cours_subscription",
+            "label": "Exporter",
+            "glyph": "fa-cloud-download-alt"
+        },
+        "import": {
+            "type": "import",
+            "entity": "cours_subscription",
+            "label": "Importer",
+            "glyph": "fa-file-import",
+            "class": "warning"
+        }
+    },
+    "translations": {}
+}

@@ -1,0 +1,897 @@
+/**
+ * ViewModel engine — assembles the full back-office page from a flattened
+ * viewModel (list + add + card + form + group + global + acl) received
+ * from bo/:action/:entity?view=default.
+ *
+ * Layout:
+ *   ┌────────────────────────────┬──────────────────┐
+ *   │  listView (left)           │  right panel     │
+ *   │  - sortable, scrollable    │  - add form      │
+ *   │  - checkboxes + shift-range│  - card detail   │
+ *   │  - magnifier → card        │  - group actions │
+ *   └────────────────────────────┴──────────────────┘
+ *
+ * ACL: actions are hidden if the user role is not allowed.
+ */
+
+import { h, escapeHtml } from "./dom.js?v=88"
+import { createListView } from "../components/listView.js?v=88"
+import { createCalendarView } from "../components/calendarView.js?v=88"
+import { createCardView } from "../components/cardView.js?v=88"
+import { openFormView } from "../components/formView.js?v=88"
+import { renderProperty, initWidgets } from "./propertyRenderer.js?v=88"
+import { createT, mergeTranslations } from "./i18n.js?v=88"
+
+/**
+ * Checks if a role is allowed for a given action per the acl viewModel.
+ */
+function isAllowed(acl, action, userRole) {
+    if (!acl) return true
+    const allowed = acl[action]
+    if (!allowed) return true // no restriction declared
+    if (!userRole) return false
+    return allowed.includes(userRole)
+}
+
+/**
+ * Runs an "export" global action: fetch the export config (bo/export/:entity),
+ * fetch the rows matching the current add-panel where, and download the XLSX.
+ */
+async function runGlobalExport(action, entity, getWhere) {
+    const cfgRes = await fetch(`/bo/export/${entity}?view=default`, { credentials: "include" })
+    if (!cfgRes.ok) return
+    const config = await cfgRes.json()
+    const cols = Object.keys(config.properties || {}).join(",")
+    const params = config.params || {}
+    const orderParam = params.order
+        ? Object.entries(params.order).map(([k, v]) => (String(v).toLowerCase() === "desc" ? `-${k}` : k)).join(",")
+        : (action.order || "")
+    const where = getWhere ? getWhere() : ""
+    const url = `/core/v1/${entity}?columns=${cols}${orderParam ? `&order=${orderParam}` : ""}&limit=10000` +
+        (where ? `&where=${encodeURIComponent(where)}` : "")
+    const res = await fetch(url, { credentials: "include" })
+    const data = res.ok ? await res.json() : { rows: [] }
+    const rows = data.rows || []
+    // fileName template: %s resolved from params (ex. "today" -> ISO date)
+    const fparams = params.fileName || {}
+    const rawToken = (fparams.params && fparams.params[0]) || ""
+    const token = rawToken === "today" ? new Date().toISOString().split("T")[0] : rawToken
+    const fileName = (fparams.template || "export.xlsx").replace("%s", token)
+    const { exportXlsx } = await import("./exportXlsx.js?v=88")
+    await exportXlsx(fileName, config, rows)
+}
+
+/**
+ * Runs an "import" global action: parse the selected XLSX and POST the rows
+ * to core/v1, then refresh the list.
+ */
+async function runGlobalImport(action, entity, file, onRefresh) {
+    if (!file) return
+    const { importXlsx } = await import("./exportXlsx.js?v=88")
+    const rows = await importXlsx(file)
+    if (!rows.length) return
+    await fetch(`/core/v1/${entity}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(rows),
+    })
+    if (onRefresh) onRefresh()
+}
+
+/**
+ * Renders the global actions (export / import / links) from global.json.
+ * Called inside the right panel, below the add form. Each action is its own
+ * block (some are mini-forms, ex. import + file input), separated by <hr>.
+ * @param {Object} ctx - { entity, getWhere, onRefresh }
+ */
+function renderGlobalActions(globalModel, acl, userRole, container, ctx = {}) {
+    if (!globalModel || !globalModel.actions) return
+    // Wrapped in a card like the search panel
+    const card = h("div", { class: "bo-global-card" })
+    const bar = h("div", { class: "bo-global-actions", style: "margin-top:0;padding-top:0;border-top:none;" })
+    let first = true
+    for (const [key, action] of Object.entries(globalModel.actions)) {
+        if (!isAllowed(acl, key, userRole)) continue
+        if (!first) bar.appendChild(h("hr", { class: "bo-global-sep" }))
+        first = false
+        const block = h("div", { class: "bo-global-action" })
+        const cls = action.class === "warning" ? "btn-warning" : (action.class ? `btn-${action.class}` : "btn-outline-primary")
+        const icon = action.glyph ? `<i class="fas ${action.glyph}"></i> ` : ""
+        const label = action.label || key
+        if (action.type === "export") {
+            block.appendChild(h("button", {
+                class: `btn ${cls} btn-sm`,
+                html: `${icon}${label}`,
+                onClick: () => { runGlobalExport(action, ctx.entity, ctx.getWhere).catch((e) => console.error("[bo2] export failed:", e)) },
+            }))
+        } else if (action.type === "import" || action.type === "migration") {
+            // Mini-form: file input + submit button
+            const fileInput = h("input", { type: "file", class: "form-control form-control-sm", accept: ".xlsx" })
+            block.appendChild(fileInput)
+            block.appendChild(h("button", {
+                class: `btn ${cls} btn-sm`,
+                html: `${icon}${label}`,
+                onClick: () => {
+                    if (action.type === "import") {
+                        runGlobalImport(action, ctx.entity || action.entity, fileInput.files[0], ctx.onRefresh)
+                            .catch((e) => console.error("[bo2] import failed:", e))
+                    } else {
+                        console.log(`[bo2] global action: ${key}`, action)
+                    }
+                },
+            }))
+        } else if (action.type === "link") {
+            // Plain link with %s placeholders resolved from action.params
+            let href = action.value || "#"
+            ;(action.params || []).forEach((p) => { href = href.replace("%s", p) })
+            block.appendChild(h("a", { class: `btn ${cls} btn-sm`, href, html: `${icon}${label}` }))
+        } else {
+            block.appendChild(h("button", {
+                class: `btn ${cls} btn-sm`,
+                html: `${icon}${label}`,
+                onClick: () => console.log(`[bo2] global action: ${key}`, action),
+            }))
+        }
+        bar.appendChild(block)
+    }
+    if (bar.childNodes.length > 0) {
+        card.appendChild(bar)
+        container.appendChild(card)
+    }
+}
+
+/**
+ * Collects current search/add field values from a panel.
+ */
+function collectSearchValues(panel, mergedProps) {
+    const values = {}
+    for (const key of Object.keys(mergedProps)) {
+        
+        const host = panel.querySelector(`#field-${key}`)
+        if (!host) continue
+        if (host._flMulti) { values[key] = host._flMulti.value; continue }
+        if (host._flVector) {
+            const labels = host._flVector.value
+            values[key] = host._flVectorIds ? labels.map((l) => host._flVectorIds[l] != null ? host._flVectorIds[l] : l) : labels
+            continue
+        }
+        if (host._flAutocomplete) { values[key] = host._flAutocomplete.value; continue }
+        if (host._flDatepicker) { values[key] = host._flDatepicker.value; continue }
+        if (host._flTimepicker) { values[key] = host._flTimepicker.value; continue }
+        if (host._dateFrame) {
+            values[key] = host._dateFrame.date || ""
+            if (host._dateFrame.dayOfWeekProperty && host._dateFrame.days && host._dateFrame.days.length) {
+                values[host._dateFrame.dayOfWeekProperty] = host._dateFrame.days
+            }
+            continue
+        }
+        values[key] = host.value !== undefined ? host.value : ""
+    }
+    return values
+}
+
+/**
+ * Parses a defaultValue date expression ("today", "today+3", "today-2", ISO date).
+ * @returns {Date|null}
+ */
+function parseDefaultDate(val) {
+    if (!val) return new Date()
+    if (val === "today") return new Date()
+    const m = String(val).match(/^today([+-]\d+)?$/)
+    if (m) {
+        const d = new Date()
+        if (m[1]) d.setDate(d.getDate() + Number(m[1]))
+        return d
+    }
+    const d = new Date(val)
+    return isNaN(d.getTime()) ? null : d
+}
+
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
+/**
+ * Computes the {start, end} ISO range of a frame around a date.
+ *   day: the date itself; week: monday-sunday; month: 1st-last of month;
+ *   year: academic year, September 1st to August 31st.
+ * @param {Date} d
+ * @param {string} frame - "day" | "week" | "month" | "year"
+ * @returns {{start: string, end: string}}
+ */
+function frameRange(d, frame) {
+    let start, end
+    if (frame === "week") {
+        const dow = (d.getDay() + 6) % 7 // monday = 0
+        start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow)
+        end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6)
+    } else if (frame === "month") {
+        start = new Date(d.getFullYear(), d.getMonth(), 1)
+        end = new Date(d.getFullYear(), d.getMonth() + 1, 0)
+    } else if (frame === "year") {
+        // Academic year: Sep 1st of the starting year to Aug 31st of the next
+        const startYear = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1
+        start = new Date(startYear, 8, 1)
+        end = new Date(startYear + 1, 7, 31)
+    } else {
+        start = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+        end = start
+    }
+    return { start: iso(start), end: iso(end) }
+}
+
+/**
+ * Computes the initial where clause from the add/search panel date+frame field:
+ * the date defaults to defaultValue (or today) and the frame (day/week/month/year)
+ * gives the between range. Ex: "start_date:between,2026-11-01,2026-11-30".
+ * @param {Object} addModel - viewModel "add"
+ * @returns {string} where clause ("" when no date+frame field)
+ */
+export function computeInitialWhere(addModel = {}) {
+    const properties = addModel.properties || {}
+    const layout = addModel.layout || {}
+    const keys = [...Object.keys(layout), ...Object.keys(properties).filter((k) => !(k in layout))]
+    for (const key of keys) {
+        const def = { ...(properties[key] || {}), ...(layout[key] || {}) }
+        if (def.type !== "date" || !def.dayOfWeekProperty) continue
+        const d = parseDefaultDate(def.defaultValue) || new Date()
+        const r = frameRange(d, def.defaultFrame || "day")
+        return `${key}:between,${r.start},${r.end}`
+    }
+    return ""
+}
+
+const WEEKDAY_LABELS = ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"] // monday = 0
+
+/**
+ * Enumerates all ISO dates in [start, end] whose weekday label is selected.
+ * @param {string} startISO - YYYY-MM-DD
+ * @param {string} endISO - YYYY-MM-DD
+ * @param {Array} dayLabels - e.g. ["Lu", "Ma"]
+ * @returns {Array} ISO date strings
+ */
+function datesInRange(startISO, endISO, dayLabels) {
+    const out = []
+    const cur = new Date(`${startISO}T00:00:00`)
+    const end = new Date(`${endISO}T00:00:00`)
+    while (cur <= end) {
+        const label = WEEKDAY_LABELS[(cur.getDay() + 6) % 7]
+        if (dayLabels.includes(label)) out.push(iso(cur))
+        cur.setDate(cur.getDate() + 1)
+    }
+    return out
+}
+
+/**
+ * Converts a DD/MM/YYYY date to ISO YYYY-MM-DD for the core API.
+ */
+function toISODate(v) {
+    const m = String(v).match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`
+    return String(v).slice(0, 10)
+}
+
+/**
+ * Builds the core/v1 "where" query string (key:operator,value joined by |)
+ * from the search/add field values.
+ */
+function buildWhere(values, mergedProps, panel = null) {
+    const filters = []
+    if (values.__keyword) filters.push(`keywords:contains,${values.__keyword}`)
+    for (const key of Object.keys(mergedProps)) {
+        const def = mergedProps[key]
+        const v = values[key]
+        if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) continue
+        if (def.type === "date") {
+            // between range depends on the frame selected in the date+frame picker;
+            // when weekdays are selected, enumerate all matching dates in the range (in)
+            const host = panel ? panel.querySelector(`#field-${key}`) : null
+            const df = host && host._dateFrame ? host._dateFrame : null
+            const frame = df ? df.frame : (def.defaultFrame || "day")
+            const m = String(v).match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+            if (m) {
+                const r = frameRange(new Date(+m[3], +m[2] - 1, +m[1]), frame)
+                const days = df && df.days ? df.days : []
+                const dates = days.length ? datesInRange(r.start, r.end, days) : []
+                if (dates.length) filters.push(`${key}:in,${dates.join(",")}`)
+                else filters.push(`${key}:between,${r.start},${r.end}`)
+            } else {
+                filters.push(`${key}:>=,${toISODate(v)}`)
+            }
+        } else if (Array.isArray(v)) {
+            // Multi-select widgets hold labels: map them back to ids when modalities exist
+            const ids = v.map((x) => {
+                if (!def.modalities) return x
+                const found = Object.keys(def.modalities).find((k) => def.modalities[k].label === x)
+                return found != null ? found : x
+            })
+            filters.push(`${key}:in,${ids.join(",")}`)
+        } else if (def.type === "select" || def.type === "vector" || def.type === "autocomplete") {
+            filters.push(`${key}:in,${v}`)
+        } else if (def.type === "time" || def.type === "duration") {
+            filters.push(`${key}:=,${v}`)
+        } else {
+            filters.push(`${key}:contains,${v}`)
+        }
+    }
+    return filters.join("|")
+}
+
+/**
+ * Clears all search/add fields in a panel.
+ */
+function clearSearchFields(panel, mergedProps) {
+    for (const key of Object.keys(mergedProps)) {
+        const host = panel.querySelector(`#field-${key}`)
+        if (!host) continue
+        if (host._flMulti || host._flVector) {
+            // Re-init the multi-select empty
+            const items = Object.values(mergedProps[key].modalities || {}).map((m) => m.label)
+            if (window.flMultiSelect) {
+                host.innerHTML = ""
+                host._flMulti = window.flMultiSelect(host, { items, selected: [], placeholder: (mergedProps[key].required ? "* " : "") + (mergedProps[key].label || "Select...") })
+                host._flVector = host._flMulti
+            }
+            continue
+        }
+        if (host._dateFrame && host._dateFrameReset) {
+            // Date+frame picker: restore config defaults (defaultValue date, defaultFrame, no weekday)
+            host._dateFrameReset()
+            continue
+        }
+        if (host._flDatepicker) {
+            // Clear the datepicker input (dispatch input so widgets re-sync)
+            const dpInput = host.querySelector("input")
+            if (dpInput) {
+                dpInput.value = ""
+                dpInput.dispatchEvent(new Event("input"))
+                dpInput.dispatchEvent(new Event("blur"))
+            }
+            host.dispatchEvent(new Event("change", { bubbles: true }))
+            continue
+        }
+        if (host._flTimepicker) {
+            host._flTimepicker.value = ""
+            host.dispatchEvent(new Event("change", { bubbles: true }))
+            continue
+        }
+        if (host.tagName === "SELECT") host.value = ""
+        else host.value = ""
+        // Notify label sync
+        host.dispatchEvent(new Event("change", { bubbles: true }))
+    }
+}
+
+/**
+ * Renders the add/search form in the right panel from add.json.
+ */
+function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd = null) {
+    if (!isAllowed(acl, "add", userRole)) return
+    const properties = addModel.properties || {}
+    const layout = addModel.layout || {}
+    const panel = h("div", { class: "bo-card-panel bo-add-panel" })
+
+    // Search keyword bar (plain text input; refresh happens via the refresh button)
+    const searchInput = h("input", {
+        type: "search",
+        class: "form-control",
+        id: "bo-search-keyword",
+        placeholder: addModel.searchKeywords || (addModel.translations && addModel.translations.searchKeywords) || t("search", "Search..."),
+        onInput: () => markDirty(),
+    })
+    panel.appendChild(h("div", { class: "bo-search", style: "margin-bottom:.75rem;" }, [searchInput]))
+
+    // Filter/add fields in a single-column stack
+    // Field order follows the "properties" declaration order (layout only adds required/multiple flags)
+    // Field order follows "layout" first, then any remaining properties keys
+    const keys = [...Object.keys(layout), ...Object.keys(properties).filter((k) => !(k in layout))]
+    // Merged definitions (properties + layout overrides) — needed for initWidgets
+    const mergedProps = {}
+    for (const key of keys) {
+        const def = { ...(properties[key] || {}), ...(layout[key] || {}) }
+        mergedProps[key] = def
+        if (def.type === "hidden") continue
+        const fieldEl = renderProperty(key, def, "form", "", {}, t, { dateFrame: true })
+        if (fieldEl instanceof HTMLElement) {
+            panel.appendChild(fieldEl)
+            // Any change marks the refresh button as dirty
+            fieldEl.addEventListener("input", markDirty)
+            fieldEl.addEventListener("change", markDirty)
+        }
+    }
+
+    // Days multi-select placeholder from translations["Days"]
+    for (const k of Object.keys(mergedProps)) {
+        if (mergedProps[k].type === "date" && mergedProps[k].dayOfWeekProperty) {
+            mergedProps[k].daysLabel = t("Days", "Jours")
+        }
+    }
+    initWidgets(mergedProps, panel)
+
+    // Required fields per layout config (declared before validateAdd uses it)
+    const requiredKeys = keys.filter((k) => mergedProps[k] && mergedProps[k].required)
+
+    // --- input-group: [refresh] [clear] [add] ---
+    const addLabel = t("add", (addModel.posts && addModel.posts.add && addModel.posts.add.label) || "Add")
+    const refreshBtn = h("button", {
+        class: "btn btn-outline-primary",
+        title: t("refresh", "Refresh"),
+        "aria-label": t("refresh", "Refresh"),
+        html: "<i class=\"fas fa-sync-alt\"></i>",
+        onClick: () => {
+            refreshBtn.classList.remove("btn-primary", "bo-btn-dirty")
+            refreshBtn.classList.add("btn-outline-primary")
+            const kw = panel.querySelector("#bo-search-keyword")
+            const values = collectSearchValues(panel, mergedProps)
+            if (kw) values.__keyword = kw.value
+            onSearch({ where: buildWhere(values, mergedProps, panel) })
+        },
+    })
+    const clearBtn = h("button", {
+        class: "btn btn-outline-primary",
+        title: t("erase", "Clear"),
+        "aria-label": t("erase", "Clear"),
+        html: "<i class=\"fas fa-times\"></i>",
+        onClick: () => {
+            // Reset fields to their config defaults (ex: today + default frame), then
+            // reload the list with the resulting default where (limit is kept by onSearch)
+            clearSearchFields(panel, mergedProps)
+            const kw = panel.querySelector("#bo-search-keyword")
+            if (kw) kw.value = ""
+            refreshBtn.classList.remove("btn-primary", "bo-btn-dirty")
+            refreshBtn.classList.add("btn-outline-primary")
+            const values = collectSearchValues(panel, mergedProps)
+            onSearch({ where: buildWhere(values, mergedProps, panel) })
+            validateAdd()
+        },
+    })
+    const addBtn = h("button", {
+        class: "btn btn-warning",
+        textContent: addLabel,
+        disabled: true,
+        onClick: async () => {
+            // Direct create: persist the search-panel values as a new row,
+            // without opening the modal form
+            if (!onAdd) return
+            const kw = panel.querySelector("#bo-search-keyword")
+            const values = collectSearchValues(panel, mergedProps)
+            if (kw) values.__keyword = kw.value
+            try {
+                await onAdd(values)
+            } catch (e) {
+                console.error("[bo2] add failed:", e.message)
+            }
+        },
+    })
+
+    function markDirty() {
+        refreshBtn.classList.remove("btn-outline-primary")
+        refreshBtn.classList.add("btn-primary", "bo-btn-dirty")
+        validateAdd()
+    }
+
+    function validateAdd() {
+        const values = collectSearchValues(panel, mergedProps)
+        const ok = requiredKeys.every((k) => {
+            const v = values[k]
+            return v != null && v !== "" && !(Array.isArray(v) && v.length === 0)
+        })
+        addBtn.disabled = !ok
+    }
+
+    // Re-validate on any field change (already wired via markDirty -> validateAdd)
+    panel.appendChild(h("div", { class: "bo-input-group", style: "margin-top:.75rem;" }, [
+        refreshBtn, clearBtn, addBtn,
+    ]))
+    validateAdd()
+    panel._mergedProps = mergedProps // lets the calendar navigation rebuild the where from the add panel
+    container.appendChild(panel)
+}
+
+/**
+ * Main engine: renders a full back-office entity page.
+ * @param {Object} viewModel - Flattened viewModel: { list, add, card, form, group, global, acl }
+ * @param {Object} options
+ * @param {string} options.userRole - Current user role for ACL
+ * @param {Array} [options.rows] - Initial data rows for the list
+ * @param {Function} [options.onAction] - Callback for server actions (add/update/delete/import/export)
+ * @returns {HTMLElement} The rendered page element
+ */
+export function renderBoPage(viewModel, options = {}) {
+    const { userRole = null, rows = [], onAction = () => {}, onQuery = null, consistencyRows = null } = options
+    const t = createT(mergeTranslations(viewModel))
+    const { list: listModel = {}, add: addModel = {}, card: cardModel = {}, form: formModel = {}, global: globalModel = {}, acl = {} } = viewModel
+
+    const page = h("div", { class: "bo-page bo-container" })
+
+    // --- Split layout ---
+    const split = h("div", { class: "bo-split" })
+
+    // Left: list
+    const leftCol = h("div", { class: "bo-left-col" })
+
+    // Right: panel (switches between add form / card / group actions)
+    const rightPanel = h("div", { class: "bo-right-panel" })
+
+    split.appendChild(leftCol)
+    split.appendChild(rightPanel)
+    page.appendChild(split)
+
+    // --- List view ---
+    let cardViewInstance = null
+
+    function showAddPanel() {
+        rightPanel.classList.remove("bo-wide")
+        setWide(false)
+        rightPanel.innerHTML = ""
+        renderAddPanel(addModel, acl, userRole, rightPanel, ({ where } = {}) => {
+            // Refresh = rebuild query with the search where, keeping current order/limit
+            // Clear = initial query (no where) but keeping the current (possibly extended) limit
+            refetch({ where: where || "" })
+        }, t, async (values) => {
+            // Add form submit: persist through the add config post action (posts.add), then refresh the list
+            const postCfg = (addModel.posts && addModel.posts.add) || addModel.post || null
+            const entity = (postCfg && postCfg.entity) || addModel.entity || listModel.entity
+            await persistForm({ post: postCfg, fallbackEntity: entity, id: null, values })
+            onAction("add", { entity, values })
+        })
+        // Global actions (export/import) below the add form
+        const addPanel = rightPanel.querySelector(".bo-add-panel")
+        renderGlobalActions(globalModel, acl, userRole, rightPanel, {
+            entity: addModel.entity || listModel.entity,
+            getWhere: () => {
+                if (!addPanel || !addPanel._mergedProps) return ""
+                const kw = addPanel.querySelector("#bo-search-keyword")
+                const values = collectSearchValues(addPanel, addPanel._mergedProps)
+                if (kw) values.__keyword = kw.value
+                return buildWhere(values, addPanel._mergedProps, addPanel)
+            },
+            onRefresh: () => refetch(),
+        })
+    }
+
+    function showCard(row) {
+        rightPanel.classList.add("bo-wide")
+        setWide(true)
+        rightPanel.innerHTML = ""
+        listView.setActiveRow(row.id) // persist highlight until close
+        cardViewInstance = createCardView({
+            cardModel,
+            row,
+            onClose: () => { listView.setActiveRow(null); showAddPanel() },
+            t,
+            onEdit: async (r) => {
+                // The form fetches the full row from core/v1 (the list row only has list columns)
+                let fullRow = r
+                const entity = formModel.entity || listModel.entity
+                if (entity && r.id != null) {
+                    const cols = [...new Set(["id", ...Object.keys(formModel.properties || {})])].join(",")
+                    const res = await fetch(`/core/v1/${entity}/${r.id}?columns=${cols}`, { credentials: "include" })
+                    if (res.ok) {
+                        const data = await res.json()
+                        if (data.rows && data.rows[0]) fullRow = { ...r, ...data.rows[0] }
+                    }
+                }
+                openFormView({
+                    formModel,
+                    row: fullRow,
+                    t,
+                    onSubmit: async (values) => {
+                        const entity = formModel.post?.entity || formModel.entity || listModel.entity
+                        try {
+                            await persistForm({ post: formModel.post, fallbackEntity: entity, id: r.id, values })
+                            onAction("update", { entity, id: r.id, values })
+                            return true
+                        } catch (e) {
+                            console.error("[bo2] update failed:", e.message)
+                            return false // keep the modal open
+                        }
+                    },
+                })
+            },
+        })
+        rightPanel.appendChild(cardViewInstance.el)
+    }
+
+    function showGroupActions(selectedIds) {
+        if (selectedIds.length === 0) {
+            showAddPanel()
+            return
+        }
+        rightPanel.classList.add("bo-wide")
+        setWide(true)
+        rightPanel.innerHTML = ""
+        const groupModel = viewModel.group || {}
+        const panel = h("div", { class: "bo-card-panel bo-add-panel" })
+        panel.appendChild(h("h6", {
+            class: "bo-card-section-title",
+            textContent: `${t("groupedActions", "Group actions")} (${selectedIds.length})`,
+        }))
+
+        // POST/DELETE one row per selected id, values mapped from post.body.rows:
+        // "matchingRow" -> the selected row id, "form" -> the group form field value
+        async function runGroupPost(tab) {
+            const post = tab.post
+            let values = {}
+            if (tab.form && tab.form.length) values = collectSearchValues(panel, panel._mergedProps || {})
+            // date JJ/MM/AAAA -> ISO, like persistForm
+            for (const [k, v] of Object.entries(values)) {
+                if (typeof v === "string") {
+                    const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+                    if (m) values[k] = `${m[3]}-${m[2]}-${m[1]}`
+                }
+            }
+            const mapping = (post.body && post.body.rows) || { id: "matchingRow" }
+            const rows = selectedIds.map((id) => {
+                const row = {}
+                for (const [col, target] of Object.entries(mapping)) {
+                    if (target === "matchingRow") row[col] = id
+                    else if (target === "form") row[col] = values[col]
+                    else row[col] = target
+                }
+                return row
+            })
+            const url = `/${post.controller}/${post.action}${post.entity ? `/${post.entity}` : ""}`
+            const res = await fetch(url, {
+                method: post.method || "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(rows),
+            })
+            if (!res.ok) throw new Error(`${post.method} ${url} -> ${res.status}`)
+            await refetch()
+            showAddPanel()
+        }
+
+        for (const [key, tab] of Object.entries(groupModel.tabs || {})) {
+            if (!isAllowed(acl, "group", userRole)) continue
+            const post = tab.post
+            if (!post) continue
+            const label = post.label || key
+            const cls = post.class === "danger" ? "btn-danger" : "btn-warning"
+
+            if (tab.form && tab.form.length) {
+                // Grouped update: a mini form with the tab fields, then one row per selected id
+                const formEl = h("div", { class: "bo-group-form" })
+                const mergedProps = {}
+                for (const key2 of tab.form) {
+                    const def = { ...((groupModel.properties || {})[key2] || {}) }
+                    if (!def.type) continue
+                    mergedProps[key2] = def
+                    const fieldEl = renderProperty(key2, def, "form", "", {}, t)
+                    if (fieldEl instanceof HTMLElement) formEl.appendChild(fieldEl)
+                }
+                panel._mergedProps = mergedProps
+                panel.appendChild(formEl)
+                initWidgets(mergedProps, formEl)
+                let confirm = false
+                const btn = h("button", {
+                    class: `btn ${cls} btn-sm`,
+                    style: "width:100%;margin-top:.5rem;",
+                    textContent: `${label} (${selectedIds.length})`,
+                    onClick: async () => {
+                        if (post.class === "danger" && !confirm) {
+                            // Danger actions require a second click to confirm
+                            confirm = true
+                            btn.textContent = `${t("confirm", "Confirmer")} ? (${selectedIds.length})`
+                            return
+                        }
+                        try {
+                            await runGroupPost(tab)
+                        } catch (e) {
+                            console.error("[bo2] group action failed:", e.message)
+                        }
+                    },
+                })
+                panel.appendChild(btn)
+            } else {
+                // No form (ex. delete): a single button, danger requires confirmation
+                let confirm = false
+                const btn = h("button", {
+                    class: `btn ${cls} btn-sm`,
+                    style: "width:100%;margin-bottom:.5rem;",
+                    textContent: `${label} (${selectedIds.length})`,
+                    onClick: async () => {
+                        if (post.class === "danger" && !confirm) {
+                            confirm = true
+                            btn.textContent = `${t("confirm", "Confirmer")} ? (${selectedIds.length})`
+                            return
+                        }
+                        try {
+                            await runGroupPost(tab)
+                        } catch (e) {
+                            console.error("[bo2] group action failed:", e.message)
+                        }
+                    },
+                })
+                panel.appendChild(btn)
+            }
+        }
+        rightPanel.appendChild(panel)
+    }
+
+    // Persist a form submit through the action defined in the form config:
+    //   post: { method, controller, action, entity, id, body }
+    // URL = /<controller>/<action>/<entity> (V1 convention, ex. /core/transaction/cours_room).
+    // action "v1" -> body is the row array (+ ?id= for update); other actions (ex. "transaction")
+    // -> body is post.body with rows replaced by [row]. Then refresh the list.
+    // Dates are sent JJ/MM/AAAA by the pickers -> converted to ISO.
+    async function persistForm({ post = null, fallbackEntity = null, id = null, values }) {
+        const cfg = post || { method: "POST", controller: "core", action: "v1", entity: fallbackEntity || listModel.entity }
+        const props = formModel.properties || {}
+        const row = {}
+        for (const [k, v] of Object.entries(values || {})) {
+            const def = props[k] || {}
+            if (def.type === "date" && typeof v === "string") {
+                const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+                row[k] = m ? `${m[3]}-${m[2]}-${m[1]}` : v
+            } else {
+                row[k] = v
+            }
+        }
+        if (id != null) row[cfg.id || "id"] = id
+        let url = `/${cfg.controller}/${cfg.action}/${cfg.entity}`
+        let body
+        if (cfg.method === "PUT" && cfg.action === "v1") {
+            // Sync endpoint (core/model): PUT /core/v1/:entity/:id with
+            // { row: {dbCol: value}, links: { linkEntity: { fk, key, values } } }
+            if (id == null) throw new Error("PUT sync requires an id")
+            url += `/${id}`
+            const rowBody = {}
+            const mapping = (cfg.body && cfg.body.row) || {}
+            for (const [dbCol, formField] of Object.entries(mapping)) {
+                let v = values[formField] != null ? values[formField] : row[formField]
+                if (props[formField] && props[formField].type === "date" && typeof v === "string") {
+                    const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+                    v = m ? `${m[3]}-${m[2]}-${m[1]}` : v
+                }
+                rowBody[dbCol] = v
+            }
+            const links = {}
+            for (const [linkEntity, spec] of Object.entries((cfg.body && cfg.body.links) || {})) {
+                const from = spec.from || spec.key
+                const v = values[from] || []
+                links[linkEntity] = { fk: spec.fk, key: spec.key, values: Array.isArray(v) ? v : [v] }
+            }
+            body = { row: rowBody, links }
+        } else if (cfg.action === "v1") {
+            if (id != null) url += `?id=${id}`
+            body = [row]
+        } else {
+            body = { ...(cfg.body || {}), rows: [row] }
+        }
+        const res = await fetch(url, {
+            method: cfg.method || "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        })
+        if (!res.ok) throw new Error(`${cfg.method || "POST"} ${url} -> ${res.status}`)
+        await refetch()
+    }
+
+    // Default sort from list.params.order (e.g. { n_fn: "asc" })
+    const orderParam = listModel.params && listModel.params.order
+    const defaultOrder = orderParam ? { [Object.keys(orderParam)[0]]: Object.values(orderParam)[0] } : null
+    const orderToString = (order) => order
+        ? Object.entries(order).map(([k, dir]) => (dir === "desc" ? `-${k}` : k)).join(",")
+        : ""
+
+    // Current query state (where / order / limit) — refetched server-side on sort,
+    // refresh, clear and load-more
+    const limitParam = listModel.params && listModel.params.limit
+    const initialLimit = !limitParam ? 1000
+        : typeof limitParam === "number" ? limitParam
+            : (limitParam.md || 1000)
+    const query = { where: computeInitialWhere(addModel), order: orderToString(orderParam || {}), limit: initialLimit }
+
+    let listView = null
+
+    // Server-side refetch of the list with the current query (merged with partial updates)
+    async function refetch(partial = {}) {
+        if (!onQuery) return
+        Object.assign(query, partial)
+        const newRows = await onQuery({ ...query })
+        if (listView) listView.setRows(newRows, query.limit)
+        if (calView) {
+            calView.setRows(newRows)
+            // Keep the calendar on the current search date (add panel), not on its own nav date
+            const panel = rightPanel.querySelector(".bo-add-panel")
+            const dfHost = panel && panel.querySelector("[data-fl-dateframe]")
+            const searchDate = dfHost && dfHost._dateFrame ? dfHost._dateFrame.date : null
+            if (searchDate) calView.setDate(searchDate)
+        }
+    }
+
+    listView = createListView({
+        properties: listModel.properties || {},
+        rows,
+        defaultOrder,
+        limitParam,
+        limit: 1000,
+        onOpenCard: (row) => showCard(row),
+        onSelectionChange: (ids) => showGroupActions(ids),
+        // Header click = fetch with order (not a local sort)
+        onSort: onQuery ? ({ key, dir }) => refetch({ order: `${dir === "desc" ? "-" : ""}${key}` }) : null,
+        // Footer ellipsis = refetch current query with doubled limit
+        onLoadMore: onQuery ? () => refetch({ limit: query.limit * 2 }) : null,
+        // Current add-panel search date (drives the list group highlight/scroll)
+        getSearchDate: () => {
+            const host = rightPanel.querySelector("[data-fl-dateframe]")
+            return host && host._dateFrame ? host._dateFrame.date : null
+        },
+        // Planning conflict detection (list params.consistency.conflictResources),
+        // computed over the whole table (consistencyRows) so filtered rows stay highlighted
+        consistency: listModel.params && listModel.params.consistency,
+        consistencyAllRows: consistencyRows,
+        t,
+    })
+    leftCol.appendChild(listView.el)
+
+    // Calendar view (list.params.calendarView, ex. cours_period): Liste/Calendrier toggle above the list
+    let calView = null
+    let calZone = null
+    // Wide-panel state applies to both the list container and the calendar zone (padding-right)
+    const setWide = (wide) => {
+        listView.el.classList.toggle("bo-has-wide-panel", wide)
+        if (calZone) calZone.classList.toggle("bo-has-wide-panel", wide)
+    }
+    if (listModel.params && listModel.params.calendarView) {
+        calView = createCalendarView({
+            t,
+            onOpenCard: (row) => showCard(row),
+            properties: listModel.properties || {},
+            // calendar prev/next/today/date: sync the add-panel search date, then refresh list + calendar
+            onNavigate: (d) => {
+                const panel = rightPanel.querySelector(".bo-add-panel")
+                const dfHost = panel && panel.querySelector("[data-fl-dateframe]")
+                if (dfHost && dfHost._dateFrameSetDate) dfHost._dateFrameSetDate(d)
+                if (panel && panel._mergedProps) {
+                    const kw = panel.querySelector("#bo-search-keyword")
+                    const values = collectSearchValues(panel, panel._mergedProps)
+                    if (kw) values.__keyword = kw.value
+                    refetch({ where: buildWhere(values, panel._mergedProps, panel) })
+                }
+            },
+        })
+        calView.setRows(rows)
+        let viewMode = "liste"
+        try { viewMode = localStorage.getItem("bo2ViewMode") || "liste" } catch { /* stockage indisponible */ }
+        const btnList = h("button", {
+            type: "button", class: "btn btn-primary btn-sm active",
+            html: "<i class=\"fas fa-list\"></i> " + escapeHtml(t("list", "Liste")),
+            onClick: () => setViewMode("liste"),
+        })
+        const btnCal = h("button", {
+            type: "button", class: "btn btn-outline-primary btn-sm",
+            html: "<i class=\"fas fa-calendar-week\"></i> " + escapeHtml(t("calendar", "Calendrier")),
+            onClick: () => setViewMode("cal"),
+        })
+        // one single nav line in calendar mode: the Liste/Calendrier switch moves into the calendar nav
+        const switchGroup = h("div", { class: "bo-input-group", style: "margin:0;" }, [btnList, btnCal])
+        const toolbar = h("div", { class: "bo-view-switch" }, [switchGroup])
+        calZone = h("div", { class: "bo-cal-zone" }, [calView.el])
+        leftCol.insertBefore(toolbar, listView.el)
+        leftCol.appendChild(calZone)
+        const setViewMode = (m) => {
+            viewMode = m
+            try { localStorage.setItem("bo2ViewMode", m) } catch { /* ignore */ }
+            btnList.className = `btn btn-sm ${m === "liste" ? "btn-primary active" : "btn-outline-primary"}`
+            btnCal.className = `btn btn-sm ${m === "cal" ? "btn-primary active" : "btn-outline-primary"}`
+            listView.el.style.display = m === "liste" ? "" : "none"
+            calView.el.style.display = m === "cal" ? "" : "none"
+            if (m === "cal") {
+                calView.navEl.insertBefore(switchGroup, calView.navEl.firstChild)
+                toolbar.style.display = "none"
+            } else {
+                toolbar.appendChild(switchGroup)
+                toolbar.style.display = ""
+            }
+        }
+        setViewMode(viewMode === "cal" ? "cal" : "liste")
+    }
+
+    // Initial right panel = add/search form
+    showAddPanel()
+
+    return page
+}

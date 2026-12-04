@@ -1,0 +1,214 @@
+{
+    "title": {
+        "label": "Détails"
+    },
+    "properties": {
+        "id": {
+            "type": "hidden"
+        },
+        "place_name": {
+            "type": "text",
+            "label": "Civilité"
+        },
+        "n_title": {
+            "type": "text",
+            "label": "Civilité"
+        },
+        "n_first": {
+            "type": "text",
+            "label": "Prénom"
+        },
+        "n_last": {
+            "type": "text",
+            "label": "Nom"
+        },
+        "n_fn": {
+            "type": "text",
+            "anchor": true,
+            "label": "Nom Prénom"
+        },
+        "email": {
+            "type": "email",
+            "label": "Email"
+        },
+        "tel_cell": {
+            "type": "phone",
+            "label": "Téléphone"
+        },
+        "ine": {
+            "type": "text",
+            "label": "INE"
+        },
+        "cvec": {
+            "type": "text",
+            "label": "CVEC"
+        },
+        "birth_date": {
+            "type": "date",
+            "label": "Date de naissance"
+        },
+        "nationality": {
+            "type": "text",
+            "label": "Nationalité"
+        },
+        "start_date": {
+            "type": "date",
+            "label": "Date de début"
+        },
+        "end_date": {
+            "type": "date",
+            "label": "Date de fin"
+        },
+        "email_work": {
+            "type": "email",
+            "label": "Email école"
+        },
+        "program_name": {
+            "type": "text",
+            "label": "Programme"
+        },
+        "level": {
+            "type": "select",
+            "modalities": {
+                "1": {
+                    "label": "B1"
+                },
+                "2": {
+                    "label": "B2"
+                },
+                "3": {
+                    "label": "B3"
+                },
+                "4": {
+                    "label": "M1"
+                },
+                "5": {
+                    "label": "M2"
+                }
+            },
+            "label": "Niveau"
+        },
+        "regime": {
+            "type": "select",
+            "modalities": {
+                "initial": {
+                    "label": "Étudiant"
+                },
+                "campus_france": {
+                    "label": "Campus France"
+                },
+                "apprentissage": {
+                    "label": "Apprentissage"
+                },
+                "contrat_pro": {
+                    "label": "Contrat Pro"
+                },
+                "recherche": {
+                    "label": "En recherche"
+                },
+                "formation_continue": {
+                    "label": "Formation continue"
+                },
+                "formation_pro": {
+                    "label": "Formation professionnelle"
+                },
+                "unemployed": {
+                    "label": "France travail"
+                }
+            },
+            "label": "Régime"
+        },
+        "status": {
+            "type": "select",
+            "modalities": {
+                "admitted": {
+                    "label": "Admis"
+                },
+                "registered": {
+                    "label": "Scolarisé"
+                },
+                "international": {
+                    "label": "Scolarisé International"
+                },
+                "cancellation": {
+                    "label": "Renonciation"
+                },
+                "cancellation-14": {
+                    "label": "Renonciation à 14 jours"
+                },
+                "renewal": {
+                    "label": "Ré-inscrit"
+                },
+                "alumni": {
+                    "label": "Alumni"
+                },
+                "excluded": {
+                    "label": "Exclu"
+                },
+                "gone": {
+                    "label": "Parti"
+                }
+            },
+            "label": "Statut"
+        },
+        "has_access": {
+            "type": "select",
+            "modalities": {
+                "0": {
+                    "label": "Fermé"
+                },
+                "1": {
+                    "label": "Ouvert"
+                }
+            },
+            "label": "Accès"
+        }
+    },
+    "layout": [
+        {
+            "title": "État civil",
+            "properties": {
+                "place_id": {},
+                "n_title": {},
+                "n_first": {},
+                "n_last": {},
+                "n_fn": {},
+                "email": {},
+                "tel_cell": {},
+                "ine": {},
+                "cvec": {},
+                "birth_date": {},
+                "nationality": {}
+            }
+        },
+        {
+            "title": "Données d’inscription",
+            "properties": {
+                "start_date": {},
+                "end_date": {},
+                "email_work": {},
+                "program_name": {},
+                "level": {},
+                "status": {},
+                "regime": {},
+                "has_access": {},
+                "mesCoursLink": {
+                    "type": "link",
+                    "class": "col-md-12",
+                    "value": "/mes-cours/bo-time-table/%s",
+                    "params": [
+                        "id"
+                    ],
+                    "label": "Vue Mes Cours"
+                }
+            }
+        }
+    ],
+    "translations": {
+        "technicalError": "Erreur technique, veuillez ré-éssayer ultérieurement",
+        "registered": "Demande enregistrée",
+        "dataChanged": "La donnée a été modifiée entretemps, veuillez saisir à nouveau",
+        "alreadyExists": "La donnée existe déjà",
+        "update": "Mettre à jour"
+    }
+}

@@ -1,0 +1,37 @@
+{
+    "acl": {
+        "roles": [
+            "responsible",
+            "operation"
+        ]
+    },
+    "add": [
+        "responsible",
+        "operation"
+    ],
+    "card": [
+        "responsible",
+        "operation"
+    ],
+    "export": [
+        "responsible"
+    ],
+    "form": [
+        "responsible",
+        "operation"
+    ],
+    "global": [
+        "responsible"
+    ],
+    "group": [
+        "responsible",
+        "operation"
+    ],
+    "import": [
+        "responsible"
+    ],
+    "list": [
+        "responsible",
+        "operation"
+    ]
+}

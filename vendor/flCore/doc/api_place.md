@@ -12,6 +12,7 @@
 | adr_extended | Extended address of the place | varchar |
 | adr_street | Street of the place | varchar |
 | adr_zip | Zip code of the place | varchar |
+| calendar | Calendars with closed days per year | json |
 | identifier | Legal identifier of the place | varchar |
 | keywords | Keywords to find the place | CONCAT |
 | name | Name of the place | varchar |

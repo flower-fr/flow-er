@@ -1,0 +1,542 @@
+{
+    "properties": {
+        "place_id": {
+            "type": "vector",
+            "entity": "place",
+            "key": "id",
+            "foreignIdentifier": "place_name",
+            "format": [
+                "%s",
+                "name"
+            ],
+            "columns": [
+                "id",
+                "name"
+            ],
+            "order": {
+                "name": "ASC"
+            },
+            "label": "Campus",
+            "modalities": {
+                "1": {
+                    "label": "Paris"
+                },
+                "2": {
+                    "label": "Lyon"
+                }
+            },
+            "rows": [
+                {
+                    "id": 2,
+                    "name": "Lyon"
+                },
+                {
+                    "id": 1,
+                    "name": "Paris"
+                }
+            ]
+        },
+        "program_id": {
+            "type": "vector",
+            "entity": "cours_program",
+            "key": "id",
+            "foreignIdentifier": "program_name",
+            "format": [
+                "%s",
+                "name"
+            ],
+            "columns": [
+                "id",
+                "name"
+            ],
+            "order": {
+                "name": "ASC"
+            },
+            "multiple": true,
+            "label": "Programme",
+            "modalities": {
+                "3": {
+                    "label": "Bachelor Carrières Juridiques P"
+                },
+                "19": {
+                    "label": "M2 droit des affaires et de l’entreprise L"
+                },
+                "27": {
+                    "label": "M1 droit de l’entreprise et du numérique P"
+                }
+            },
+            "rows": [
+                {
+                    "id": 3,
+                    "name": "Bachelor Carrières Juridiques"
+                },
+                {
+                    "id": 27,
+                    "name": "M1 droit de l’entreprise et du numérique"
+                },
+                {
+                    "id": 19,
+                    "name": "M2 droit des affaires et de l’entreprise"
+                }
+           ]
+        },
+        "group_id": {
+            "type": "vector",
+            "entity": "cours_group",
+            "linkEntity": "cours_group_subscription",
+            "linkId": "subscription_id",
+            "key": "id",
+            "foreignIdentifier": "group_name",
+            "format": [
+                "%s",
+                "name"
+            ],
+            "columns": [
+                "id",
+                "name"
+            ],
+            "order": {
+                "name": "ASC"
+            },
+            "multiple": true,
+            "label": "Groupe",
+            "modalities": {
+                "39": {
+                    "label": "[Bachelors 1 CJ après-midi]"
+                },
+                "40": {
+                    "label": "[Bachelors 1 CJ matin]"
+                },
+                "43": {
+                    "label": "[Bachelors 2 CJ après-midi]"
+                },
+                "44": {
+                    "label": "[Bachelors 2 CJ matin]"
+                },
+                "49": {
+                    "label": "[Bachelors 3 CJ après-midi]"
+                },
+                "56": {
+                    "label": "[Mastère 1 Droit de l’entreprise et du numérique s1]"
+                },
+                "73": {
+                    "label": "[Mastère 2 Droit de la responsabilité médicale, dommages corporels s1]"
+                },
+                "74": {
+                    "label": "[Mastère 2 Droit des affaires et de l’entreprise s1]"
+                },
+                "80": {
+                    "label": "[Mastères 2 - Entrainement au TOEIC]"
+                },
+                "82": {
+                    "label": "[TC Bachelors 1 CJ RH DGE s1]"
+                },
+                "83": {
+                    "label": "[TC Bachelors 1 s1]"
+                },
+                "84": {
+                    "label": "[TC Bachelors 2 matin s1]"
+                },
+                "85": {
+                    "label": "[TC Bachelors 3 CJ DGE DGSP s1]"
+                },
+                "86": {
+                    "label": "[TC Bachelors 3 CJ DGSP s1]"
+                },
+                "87": {
+                    "label": "[TC Bachelors 3 matin s1]"
+                },
+                "88": {
+                    "label": "[TC Mastères 1 s1]"
+                },
+                "89": {
+                    "label": "[TC Mastères 2 s1]"
+                },
+                "103": {
+                    "label": "[Bachelors 1 CJ après-midi s2]"
+                },
+                "104": {
+                    "label": "[Bachelors 1 CJ matin s2]"
+                },
+                "107": {
+                    "label": "[Bachelors 2 CJ après-midi s2]"
+                },
+                "108": {
+                    "label": "[Bachelors 2 CJ matin s2]"
+                },
+                "111": {
+                    "label": "[Bachelors 3 CJ après-midi s2]"
+                },
+                "116": {
+                    "label": "[Mastère 1 Droit de l’entreprise et du numérique s2]"
+                },
+                "132": {
+                    "label": "[Mastère 2 Droit des affaires et de l’entreprise s2]"
+                },
+                "151": {
+                    "label": "[TC Bachelors 1 s2]"
+                },
+                "152": {
+                    "label": "[TC Bachelors 2 matin s2]"
+                },
+                "153": {
+                    "label": "[TC Bachelors 3 CJ DGE DGSP s2]"
+                },
+                "154": {
+                    "label": "[TC Bachelors 3 matin s2]"
+                },
+                "156": {
+                    "label": "[TC Mastères 1 s2]"
+                },
+                "217": {
+                    "label": "TC Mastères 2 s2"
+                }
+            },
+            "rows": [
+                {
+                    "id": 39,
+                    "name": "[Bachelors 1 CJ après-midi]",
+                    "links": [
+                        {
+                            "id": 4718,
+                            "fk": 86
+                        },
+                        {
+                            "id": 4719,
+                            "fk": 80
+                        }
+                    ]
+                },
+                {
+                    "id": 40,
+                    "name": "[Bachelors 1 CJ matin]",
+                    "links": [
+                        {
+                            "id": 4700,
+                            "fk": 75
+                        }
+                    ]
+                },
+                {
+                    "id": 43,
+                    "name": "[Bachelors 2 CJ après-midi]",
+                    "links": [
+                        {
+                            "id": 4700,
+                            "fk": 75
+                        }
+                    ]
+                },
+                {
+                    "id": 44,
+                    "name": "[Bachelors 2 CJ matin]",
+                    "links": []
+                },
+                {
+                    "id": 49,
+                    "name": "[Bachelors 3 CJ après-midi]",
+                    "links": []
+                },
+                {
+                    "id": 56,
+                    "name": "[Mastère 1 Droit de l’entreprise et du numérique s1]",
+                    "links": []
+                },
+                {
+                    "id": 73,
+                    "name": "[Mastère 2 Droit de la responsabilité médicale, dommages corporels s1]",
+                    "links": []
+                },
+                {
+                    "id": 74,
+                    "name": "[Mastère 2 Droit des affaires et de l’entreprise s1]",
+                    "links": []
+                },
+                {
+                    "id": 80,
+                    "name": "[Mastères 2 - Entrainement au TOEIC]",
+                    "links": []
+                },
+                {
+                    "id": 82,
+                    "name": "[TC Bachelors 1 CJ RH DGE s1]",
+                    "links": []
+                },
+                {
+                    "id": 83,
+                    "name": "[TC Bachelors 1 s1]",
+                    "links": []
+                },
+                {
+                    "id": 84,
+                    "name": "[TC Bachelors 2 matin s1]",
+                    "links": []
+                },
+                {
+                    "id": 85,
+                    "name": "[TC Bachelors 3 CJ DGE DGSP s1]",
+                    "links": []
+                },
+                {
+                    "id": 86,
+                    "name": "[TC Bachelors 3 CJ DGSP s1]",
+                    "links": []
+                },
+                {
+                    "id": 87,
+                    "name": "[TC Bachelors 3 matin s1]",
+                    "links": []
+                },
+                {
+                    "id": 88,
+                    "name": "[TC Mastères 1 s1]",
+                    "links": []
+                },
+                {
+                    "id": 89,
+                    "name": "[TC Mastères 2 s1]",
+                    "links": []
+                },
+                {
+                    "id": 103,
+                    "name": "[Bachelors 1 CJ après-midi s2]",
+                    "links": []
+                },
+                {
+                    "id": 104,
+                    "name": "[Bachelors 1 CJ matin s2]",
+                    "links": []
+                },
+                {
+                    "id": 107,
+                    "name": "[Bachelors 2 CJ après-midi s2]",
+                    "links": []
+                },
+                {
+                    "id": 108,
+                    "name": "[Bachelors 2 CJ matin s2]",
+                    "links": []
+                },
+                {
+                    "id": 111,
+                    "name": "[Bachelors 3 CJ après-midi s2]",
+                    "links": []
+                },
+                {
+                    "id": 116,
+                    "name": "[Mastère 1 Droit de l’entreprise et du numérique s2]",
+                    "links": []
+                },
+                {
+                    "id": 132,
+                    "name": "[Mastère 2 Droit des affaires et de l’entreprise s2]",
+                    "links": []
+                },
+                {
+                    "id": 151,
+                    "name": "[TC Bachelors 1 s2]",
+                    "links": []
+                },
+                {
+                    "id": 152,
+                    "name": "[TC Bachelors 2 matin s2]",
+                    "links": []
+                },
+                {
+                    "id": 153,
+                    "name": "[TC Bachelors 3 CJ DGE DGSP s2]",
+                    "links": []
+                },
+                {
+                    "id": 154,
+                    "name": "[TC Bachelors 3 matin s2]",
+                    "links": []
+                },
+                {
+                    "id": 156,
+                    "name": "[TC Mastères 1 s2]",
+                    "links": []
+                },
+                {
+                    "id": 217,
+                    "name": "TC Mastères 2 s2",
+                    "links": []
+                }
+            ]
+        },
+        "level": {
+            "type": "select",
+            "modalities": {
+                "1": {
+                    "label": "B1"
+                },
+                "2": {
+                    "label": "B2"
+                },
+                "3": {
+                    "label": "B3"
+                },
+                "4": {
+                    "label": "M1"
+                },
+                "5": {
+                    "label": "M2"
+                }
+            },
+            "label": "Niveau"
+        },
+        "is_elearning": {
+            "type": "select",
+            "modalities": {
+                "0": {
+                    "label": "SP"
+                },
+                "1": {
+                    "label": "EL"
+                }
+            },
+            "label": "E-learning"
+        },
+        "regime": {
+            "type": "select",
+            "modalities": {
+                "initial": {
+                    "label": "Étudiant"
+                },
+                "apprentissage": {
+                    "label": "Apprentissage"
+                },
+                "contrat_pro": {
+                    "label": "Contrat Pro"
+                },
+                "recherche": {
+                    "label": "En recherche"
+                }
+            },
+            "label": "Régime"
+        },
+        "start_date": {
+            "type": "date",
+            "label": "Date de début"
+        },
+        "status": {
+            "type": "select",
+            "modalities": {
+                "admitted": {
+                    "label": "Admis"
+                },
+                "registered": {
+                    "label": "Scolarisé"
+                },
+                "cancellation": {
+                    "label": "Renonciation"
+                },
+                "renewal": {
+                    "label": "Ré-inscrit"
+                },
+                "alumni": {
+                    "label": "Alumni"
+                },
+                "excluded": {
+                    "label": "Exclu"
+                },
+                "gone": {
+                    "label": "Parti"
+                }
+            },
+            "label": "Statut"
+        },
+        "n_title": {
+            "type": "input",
+            "label": "Civilité"
+        },
+        "n_first": {
+            "type": "input",
+            "label": "Prénom"
+        },
+        "n_last": {
+            "type": "input",
+            "label": "Nom"
+        },
+        "email": {
+            "type": "email",
+            "label": "Email"
+        },
+        "tel_cell": {
+            "type": "phone",
+            "label": "Téléphone"
+        }
+    },
+    "layout": {
+        "place_id": {
+            "required": true
+        },
+        "program_id": {
+            "required": true,
+            "multiple": true
+        },
+        "level": {
+            "required": true,
+            "multiple": true
+        },
+        "start_date": {
+            "dayOfWeekProperty": "start_day",
+            "defaultFrame": "month"
+        },
+        "is_elearning": {
+            "required": true
+        },
+        "n_title": {},
+        "n_first": {
+            "required": true
+        },
+        "n_last": {},
+        "email": {
+            "required": true
+        },
+        "tel_cell": {},
+        "status": {
+            "required": true,
+            "multiple": true
+        },
+        "regime": {
+            "required": true,
+            "multiple": true
+        }
+    },
+    "identifier": [
+        "email",
+        "n_first"
+    ],
+    "iterators": [
+        "email"
+    ],
+    "posts": {
+        "add": {
+            "method": "POST",
+            "controller": "core",
+            "action": "v1",
+            "entity": "cours_subscription",
+            "label": "Ajouter"
+        }
+    },
+    "translations": {
+        "add": "Ajouter",
+        "alreadyExists": "La donnée existe déjà",
+        "cancel": "Annuler",
+        "day": "Jour",
+        "days": "Jours",
+        "erase": "Effacer",
+        "error": "Erreur",
+        "invalidEmail": "Email invalide",
+        "invalidPhone": "Téléphone invalide",
+        "month": "Mois",
+        "refresh": "Actualiser la liste",
+        "requestRegistered": "Demande enregistrée",
+        "searchKeywords": "Programme, Nom, email",
+        "success": "Succès",
+        "technicalError": "Erreur technique, veuillez ré-éssayer ultérieurement",
+        "week": "Semaine",
+        "year": "Année"
+    }
+}

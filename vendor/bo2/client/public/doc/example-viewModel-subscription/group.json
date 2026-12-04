@@ -1,0 +1,202 @@
+{
+    "properties": {
+        "start_date": {
+            "type": "date",
+            "label": "Date de début"
+        },
+        "end_date": {
+            "type": "date",
+            "label": "Date de fin"
+        },
+        "program_id": {
+            "type": "vector",
+            "entity": "cours_program",
+            "key": "id",
+            "foreignIdentifier": "program_name",
+            "format": [
+                "%s",
+                "name"
+            ],
+            "columns": [
+                "id",
+                "name"
+            ],
+            "order": {
+                "name": "ASC"
+            },
+            "label": "Programme",
+            "modalities": {
+                "3": {
+                    "label": "Bachelor Carrières Juridiques P"
+                },
+                "19": {
+                    "label": "M2 droit des affaires et de l’entreprise L"
+                },
+                "27": {
+                    "label": "M1 droit de l’entreprise et du numérique P"
+                }
+            },
+            "rows": [
+                {
+                    "id": 3,
+                    "name": "Bachelor Carrières Juridiques P"
+                },
+                {
+                    "id": 27,
+                    "name": "M1 droit de l’entreprise et du numérique P"
+                },
+                {
+                    "id": 19,
+                    "name": "M2 droit des affaires et de l’entreprise L"
+                }
+            ]
+        },
+        "level": {
+            "type": "select",
+            "modalities": {
+                "1": {
+                    "label": "B1"
+                },
+                "2": {
+                    "label": "B2"
+                },
+                "3": {
+                    "label": "B3"
+                },
+                "4": {
+                    "label": "M1"
+                },
+                "5": {
+                    "label": "M2"
+                }
+            },
+            "label": "Niveau"
+        },
+        "regime": {
+            "type": "select",
+            "modalities": {
+                "initial": {
+                    "label": "Étudiant"
+                },
+                "apprentissage": {
+                    "label": "Apprentissage"
+                },
+                "contrat_pro": {
+                    "label": "Contrat Pro"
+                },
+                "recherche": {
+                    "label": "En recherche"
+                }
+            },
+            "label": "Régime"
+        },
+        "status": {
+            "type": "select",
+            "modalities": {
+                "admitted": {
+                    "label": "Admis"
+                },
+                "registered": {
+                    "label": "Scolarisé"
+                },
+                "cancellation": {
+                    "label": "Renonciation"
+                },
+                "cancellation-14": {
+                    "label": "Renonciation à 14 jours"
+                },
+                "renewal": {
+                    "label": "Ré-inscrit"
+                },
+                "alumni": {
+                    "label": "Alumni"
+                },
+                "excluded": {
+                    "label": "Exclu"
+                },
+                "gone": {
+                    "label": "Parti"
+                }
+            },
+            "label": "Statut"
+        },
+        "has_access": {
+            "type": "select",
+            "modalities": {
+                "0": {
+                    "label": "Fermé"
+                },
+                "1": {
+                    "label": "Ouvert"
+                }
+            },
+            "label": "Accès"
+        }
+    },
+    "tabs": {
+        "update": {
+            "form": [
+                "cvec",
+                "start_date",
+                "end_date",
+                "program_id",
+                "level",
+                "status",
+                "regime",
+                "has_access"
+            ],
+            "properties": [],
+            "post": {
+                "method": "POST",
+                "controller": "core",
+                "action": "v1",
+                "entity": "cours_subscription",
+                "body": {
+                    "rows": {
+                        "id": "matchingRow",
+                        "cvec": "form",
+                        "start_date": "form",
+                        "end_date": "form",
+                        "program_id": "form",
+                        "level": "form",
+                        "status": "form",
+                        "regime": "form",
+                        "has_access": "form"
+                    }
+                },
+                "label": "Modifier"
+            }
+        },
+        "export": {
+            "clientAction": {
+                "type": "export",
+                "label": "Exporter",
+                "class": "warning"
+            }
+        },
+        "delete": {
+            "post": {
+                "method": "DELETE",
+                "controller": "core",
+                "action": "v1",
+                "entity": "cours_subscription",
+                "body": {
+                    "rows": {
+                        "id": "matchingRow"
+                    }
+                },
+                "label": "Supprimer",
+                "class": "danger"
+            }
+        }
+    },
+    "translations": {
+        "groupedActions": "Actions groupées",
+        "cancel": "Annuler",
+        "requestRegistered": "Demande enregistrée",
+        "success": "Succès",
+        "technicalError": "Erreur technique, veuillez ré-éssayer ultérieurement",
+        "dataChanged": "La donnée a été modifiée entretemps, veuillez saisir à nouveau",
+        "alreadyExists": "La donnée existe déjà"
+    }
+}

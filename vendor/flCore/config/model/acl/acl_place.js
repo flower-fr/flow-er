@@ -7,6 +7,7 @@ const acl_place = {
             "adr_extended":         { "roles": ["api", "responsible"], "description": "Extended address of the place" },
             "adr_street":           { "roles": ["api", "responsible"], "description": "Street of the place" },
             "adr_zip":              { "roles": ["api", "responsible"], "description": "Zip code of the place" },
+            "calendar":             { "roles": ["api", "responsible"], "description": "Calendars with closed days per year" },
             "identifier":           { "roles": ["api", "responsible"], "description": "Legal identifier of the place" },
             "keywords":             { "roles": ["api", "responsible"], "description": "Keywords to find the place" },
             "name":                 { "roles": ["api", "responsible"], "description": "Name of the place" },
@@ -22,6 +23,7 @@ const acl_place = {
             "adr_extended":         { "roles": ["responsible"], "description": "Extended address of the place" },
             "adr_street":           { "roles": ["responsible"], "description": "Street of the place" },
             "adr_zip":              { "roles": ["responsible"], "description": "Zip code of the place" },
+            "calendar":             { "roles": ["responsible"] },
             "name":                 { "roles": ["responsible"], "description": "Name of the place" },
             "status":               { "roles": ["responsible"], "description": "active vs closed" },
         }

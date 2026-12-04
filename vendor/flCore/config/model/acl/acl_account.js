@@ -24,7 +24,7 @@ const acl_account = {
     },
     post: {
         properties: {
-            id:                     { roles: ["responsible"],
+            id:                     { roles: ["responsible"] },
             adr_city:               { roles: ["responsible"], description: "The city of the account holder's address" },
             adr_street:             { roles: ["responsible"], description: "The street of the account holder's address" },
             adr_zip:                { roles: ["responsible"], description: "The zip code of the account holder's address" },

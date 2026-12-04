@@ -62,8 +62,9 @@ const registerMiddlewares = async (context, config, logger, app) => {
         const middleware = require(middlewares[key].dir)
         if (typeof middleware.register === "function") {
             if (middlewares[key].status !== "disabled") {
-                app.use(`${middlewares[key].prefix}cli/`, express.static(`./vendor/${key}/client/`))
-                app.use(`${middlewares[key].prefix}cli/`, express.static(`./module/${key}/client/`))
+                const cliHeaders = { setHeaders: (res) => res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0") }
+                app.use(`${middlewares[key].prefix}cli/`, express.static(`./vendor/${key}/client/`, cliHeaders))
+                app.use(`${middlewares[key].prefix}cli/`, express.static(`./module/${key}/client/`, cliHeaders))
                 await middleware.register({context, config: middlewares[key], logger, app})    
             }
         }

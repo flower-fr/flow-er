@@ -1,0 +1,311 @@
+/* ============================================================
+   FL-UI — feuille de style originale, variante Material
+   Modes clair/sombre : attribut [data-mode="light"|"dark"] sur <html>.
+   Classes compatibles Bootstrap : btn, form-control, form-select,
+   table, navbar, modal, card, badge, form-outline...
+   Implémentation originale, aucun code repris de MDB/Bootstrap.
+   ============================================================ */
+
+/* ---------- 1. Jetons communs (palette, indépendante du thème) ---------- */
+:root {
+  --fl-primary:   rgb(56, 107, 192);
+  --fl-secondary: #6c757d;
+  --fl-success:   #14a44d;
+  --fl-danger:    #dc4c4c;
+  --fl-warning:   #e4a11b;
+  --fl-info:      #54b4d3;
+  --fl-font: "Public Sans", Roboto, "Segoe UI", system-ui, sans-serif;
+  --fl-radius: .35rem;
+  --fl-radius-lg: .5rem;
+  --fl-speed: .25s;
+  --btn-radius: var(--radius);
+  --radius: .35rem;
+  --radius-lg: .5rem;
+  --btn-weight: 700;
+  --btn-radius: .15rem;
+  --elev-hover: var(--shadow-2);
+  --field-style: filled;
+}
+/* Boutons quasi carrés (les formes arrondies restent réservées aux badges) */
+/* ---------- 1b. Police (self-hosted, fichiers variables) ----------
+   Google Fonts livre désormais des polices variables : un seul fichier
+   couvre toutes les graisses (100 à 900). Placer les deux fichiers
+   téléchargés dans un dossier /fonts/ à la racine du projet.          */
+@font-face {
+  font-family: "Public Sans";
+  src: url("/fonts/PublicSans-VariableFont_wght.ttf") format("truetype-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Public Sans";
+  src: url("/fonts/PublicSans-Italic-VariableFont_wght.ttf") format("truetype-variations");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* ---------- 2. Surfaces & texte par mode ---------- */
+[data-mode="light"] {
+  --bg:        #f5f5f7;
+  --surface:   #ffffff;
+  --surface-2: #f0f1f5;
+  --text:      #2b2f36;
+  --text-dim:  #6c757d;
+  --border:    #dcdfe4;
+  --head-bg:   #f0f1f5;
+  --row-hover: rgba(0, 0, 0, .05);
+  --row-active:#e4e6ea;
+  --shadow-1: 0 1px 3px rgba(20,24,31,.12);
+  --shadow-2: 0 6px 18px rgba(20,24,31,.14);
+  --shadow-3: 0 14px 40px rgba(20,24,31,.22);
+  --glass-blur: 14px;
+  --glass-tint: rgba(255,255,255,.62);
+  --field-bg:  #e9eaee;
+}
+[data-mode="dark"] {
+  --bg:        rgb(33, 33, 33);
+  --surface:   rgb(41, 41, 41);
+  --surface-2: rgb(69, 69, 69);
+  --text:      #e8e9ec;
+  --text-dim:  #a2a6ad;
+  --border:    #4a4b50;
+  --head-bg:   rgb(69, 69, 69);
+  --row-hover: rgba(0, 0, 0, .08);
+  --row-active:#45464b;
+  --shadow-1: 0 1px 3px rgba(0,0,0,.4);
+  --shadow-2: 0 6px 18px rgba(0,0,0,.45);
+  --shadow-3: 0 14px 40px rgba(0,0,0,.55);
+  --glass-blur: 18px;
+  --glass-tint: rgba(45,46,50,.62);
+  --field-bg:  #3b3b3f;
+}
+[data-mode="dark"] { --fl-primary: rgb(86, 137, 222); --fl-info: #6cc4dd; --fl-success:#2eb865; --fl-warning:#eeb44a; --fl-danger:#e66a6a; }
+
+/* ---------- 4. Base ---------- */
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: var(--fl-font); background: var(--bg); color: var(--text);
+  font-size: .95rem; line-height: 1.5;
+  transition: background var(--fl-speed), color var(--fl-speed);
+}
+h1,h2,h5,h6 { margin: 0 0 .5rem; }
+.demo-section { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem; }
+.demo-section > h2 { font-size: 1.15rem; margin: 1.5rem 0 .75rem; color: var(--text); }
+.demo-note { color: var(--text-dim); font-size: .82rem; margin-bottom: .75rem; }
+
+/* ---------- 5. Navbar ---------- */
+.navbar {
+  display: flex; align-items: center; gap: 1rem;
+  padding: .5rem 1rem; background: var(--surface);
+  box-shadow: var(--shadow-1); position: sticky; top: 0; z-index: 50;
+}
+.navbar-brand img { height: 38px; display: block; border-radius: 4px; }
+.navbar-nav { display: flex; gap: .25rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+.nav-link {
+  color: var(--text-dim); text-decoration: none; padding: .45rem .75rem;
+  border-radius: var(--radius); font-weight: 500; transition: all var(--fl-speed);
+}
+.nav-link:hover { color: var(--text); background: var(--row-hover); }
+.nav-link.active { color: var(--text); font-weight: 600; }
+
+/* ---------- 6. Boutons ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: .4rem;
+  font-family: inherit; font-size: .7rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .04em;
+  padding: .45rem .95rem; border-radius: var(--btn-radius); border: 1px solid transparent;
+  cursor: pointer; color: #fff; background: var(--fl-secondary);
+  transition: box-shadow var(--fl-speed), transform var(--fl-speed), background var(--fl-speed), border-color var(--fl-speed), color var(--fl-speed);
+  position: relative; overflow: hidden; text-decoration: none;
+}
+.btn:hover { box-shadow: var(--elev-hover); }
+.btn:active { transform: translateY(1px) scale(.98); }
+.btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible {
+  outline: 2px solid var(--fl-primary); outline-offset: 2px;
+}
+.btn-sm { font-size: .8rem; padding: .3rem .7rem; }
+.btn-primary   { background: var(--fl-primary); }
+.btn-success   { background: var(--fl-success); }
+.btn-danger    { background: var(--fl-danger); }
+.btn-warning   { background: var(--fl-warning); color: #fff; }
+.btn-info      { background: var(--fl-info); color: #10333f; }
+.btn-outline-primary   { background: transparent; color: var(--fl-primary); border-color: var(--fl-primary); }
+.btn-outline-secondary { background: transparent; color: var(--text-dim); border-color: var(--border); }
+.btn-outline-primary:hover { background: var(--row-hover); }
+.btn-outline-secondary:hover { background: var(--surface-2); }
+.btn.active { background: var(--fl-primary); color: #fff; border-color: var(--fl-primary); }
+.btn-group { display: inline-flex; }
+.btn-group .btn { border-radius: 0; }
+.btn-group .btn:first-child { border-radius: var(--btn-radius) 0 0 var(--btn-radius); }
+.btn-group .btn:last-child  { border-radius: 0 var(--btn-radius) var(--btn-radius) 0; }
+.btn-group .btn + .btn { margin-left: -1px; }
+
+/* Ripple (animé via JS) */
+.fl-ripple {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: currentColor; opacity: .35; transform: scale(0);
+  animation: fl-ripple .5s ease-out forwards;
+}
+@keyframes fl-ripple { to { transform: scale(2.6); opacity: 0; } }
+
+/* ---------- 7. Formulaires ---------- */
+.form-outline { position: relative; margin-bottom: 1rem; }
+.form-control, .form-select {
+  width: 100%; font-family: inherit; font-size: .9rem; color: var(--text);
+  padding: .55rem .75rem; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--field-bg);
+  transition: border-color var(--fl-speed), box-shadow var(--fl-speed), background var(--fl-speed);
+}
+.form-control:focus, .form-select:focus {
+  outline: none; border-color: var(--fl-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fl-primary) 22%, transparent);
+}
+.form-control:disabled, .form-select:disabled { opacity: .75; cursor: not-allowed; }
+.form-label {
+  position: absolute; left: .7rem; top: .55rem; font-size: .9rem; color: var(--text-dim);
+  pointer-events: none; transition: all .18s ease; background: transparent; padding: 0 .25rem;
+}
+.form-control:focus ~ .form-label,
+.form-control:not(:placeholder-shown) ~ .form-label,
+.form-label.fl-static {
+  top: -.65rem; left: .5rem; font-size: .72rem; color: var(--fl-primary);
+  background: var(--surface); border-radius: 3px;
+}
+.form-select[multiple] { min-height: 7.5rem; }
+.form-select optgroup { font-weight: 600; color: var(--text-dim); }
+.form-check { display: flex; gap: .45rem; align-items: center; }
+.form-check-input { accent-color: var(--fl-primary); width: 1.05rem; height: 1.05rem; }
+
+/* Style "filled" (material) : champ rempli, label intégré */
+.form-control, .form-select {
+  border-bottom-width: 2px; border-radius: var(--radius) var(--radius) 0 0;
+}
+/* Style "glass" (liquid) : translucide */
+/* ---------- 8. Tableau ---------- */
+.table-responsive { max-height: 340px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.table th {
+  position: sticky; top: 0; z-index: 5; background: var(--head-bg);
+  text-align: left; padding: .6rem .75rem; font-weight: 600; border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table td { padding: .55rem .75rem; border-bottom: 1px solid var(--border); }
+.table tbody tr { transition: background .15s; }
+.table tbody tr:hover { background: var(--row-hover); }
+.table tbody tr.table-active { background: var(--row-active); font-weight: 600; }
+
+/* ---------- 9. Card ---------- */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); }
+.card-header { padding: .8rem 1rem; border-bottom: 1px solid var(--border); font-weight: 600; }
+.card-body { padding: 1rem; }
+[data-theme="liquid"] .card {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--shadow-2);
+}
+
+/* ---------- 10. Badges ---------- */
+.badge { display: inline-block; font-size: .72rem; font-weight: 600; padding: .25rem .6rem; border-radius: 999px; color: #fff; }
+.badge-primary { background: var(--fl-primary); } .badge-success { background: var(--fl-success); }
+.badge-danger { background: var(--fl-danger); } .badge-warning { background: var(--fl-warning); color:#1d1d1f; }
+.badge-info { background: var(--fl-info); color:#10333f; }
+
+/* ---------- 11. Modale ---------- */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(15,17,22,.5); z-index: 100;
+  display: none; align-items: center; justify-content: center; padding: 1rem;
+}
+.modal-backdrop.open { display: flex; animation: fl-fade .2s ease; }
+@keyframes fl-fade { from { opacity: 0; } }
+.modal {
+  background: var(--surface); color: var(--text); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3); width: min(560px, 100%); max-height: 85vh; overflow: auto;
+  animation: fl-pop .22s cubic-bezier(.34,1.4,.64,1);
+}
+@keyframes fl-pop { from { opacity: 0; transform: scale(.92) translateY(10px); } }
+/* Effet "étirement" quand on clique en dehors */
+.modal.fl-nudge { animation: fl-nudge .55s ease; }
+@keyframes fl-nudge {
+  0% { transform: scale(1); } 35% { transform: scale(1.08); }
+  65% { transform: scale(.955); } 100% { transform: scale(1); }
+}
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.2rem .4rem; }
+.modal-body { padding: .6rem 1.2rem 1.2rem; }
+.btn-close {
+  border: none; background: transparent; color: var(--text-dim); font-size: 1.3rem;
+  cursor: pointer; line-height: 1; padding: .3rem; border-radius: var(--radius);
+  transition: background var(--fl-speed), color var(--fl-speed);
+}
+.btn-close:hover { background: var(--row-hover); color: var(--text); }
+
+/* ---------- 7b. Multi-sélecteur en dropdown ---------- */
+.fl-multi { position: relative; }
+.fl-multi-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  text-align: left; cursor: pointer; color: var(--text-dim);
+}
+.fl-multi-toggle.has-value { color: var(--text); }
+.fl-multi-toggle::after { content: "▾"; font-size: .8rem; }
+.fl-multi-panel {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-2); display: none; max-height: 220px; overflow: auto; padding: .25rem 0;
+}
+.fl-multi.open .fl-multi-panel { display: block; animation: fl-fade .15s ease; }
+.fl-multi-item { display: flex; gap: .5rem; align-items: center; padding: .4rem .75rem; cursor: pointer; margin: 0; font-size: .88rem; }
+.fl-multi-item:hover { background: var(--row-hover); }
+
+/* ---------- 7c. Datepicker / Timepicker ---------- */
+.fl-date { position: relative; }
+.fl-date .form-control { cursor: pointer; }
+.fl-cal {
+  display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 40;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-2); padding: .5rem; width: 236px; user-select: none;
+}
+.fl-cal.open { display: block; animation: fl-fade .15s ease; }
+.fl-cal-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: .85rem; margin-bottom: .35rem; }
+.fl-cal-nav { border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-size: .9rem; padding: .15rem .5rem; border-radius: 6px; }
+.fl-cal-nav:hover { background: var(--row-hover); color: var(--text); }
+.fl-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: .78rem; }
+.fl-cal-dow { color: var(--text-dim); font-size: .68rem; padding: .2rem 0; }
+.fl-cal-day { padding: .3rem 0; border-radius: 6px; cursor: pointer; }
+.fl-cal-day:hover { background: var(--row-hover); }
+.fl-cal-day.sel { background: var(--fl-primary); color: #fff; font-weight: 600; }
+.fl-cal-day.today { box-shadow: inset 0 0 0 1px var(--fl-primary); }
+
+.fl-time { position: relative; }
+.fl-time .form-control { text-align: left; padding-right: 2.6rem; }
+.fl-time-steppers {
+  position: absolute; right: .45rem; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 1px;
+}
+.fl-step {
+  border: none; background: transparent; color: var(--text-dim);
+  border-radius: 4px; font-size: .5rem; padding: 0 .35rem; cursor: pointer; line-height: 1.35;
+  transition: color var(--fl-speed), background var(--fl-speed);
+}
+.fl-step:hover { background: var(--row-hover); color: var(--fl-primary); }
+
+
+/* Disabled buttons: visually dimmed and non-interactive */
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn:disabled:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+/* Empty calendar cells (weekday alignment blanks): not clickable, invisible */
+.fl-cal-day.fl-cal-empty {
+  cursor: default;
+  pointer-events: none;
+}
+.fl-cal-day.fl-cal-empty:hover {
+  background: transparent;
+}

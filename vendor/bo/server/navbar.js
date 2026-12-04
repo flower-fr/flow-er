@@ -35,6 +35,20 @@ const navbarAction = async ({ req }, { context }) =>
 
     config.menu = allowedMenu
 
+    // Applications switcher (viewModel_applications): same ACL filter + label localization
+    config.application = application
+    const appsCfg = context.config["viewModel_applications"]
+    if (appsCfg && appsCfg.menu) {
+        const apps = {}
+        for (const [appId, entry] of Object.entries(appsCfg.menu)) {
+            if (entry.acl && entry.acl.length && !entry.acl.some((role) => userRoles.includes(role) || role === "user")) continue
+            if (entry.label && entry.label[locale]) entry.label = entry.label[locale]
+            else if (entry.label && entry.label["default"]) entry.label = entry.label["default"]
+            apps[appId] = entry
+        }
+        config.applications = { menu: apps }
+    }
+
     return [200, config, "application/json"]
 }
 

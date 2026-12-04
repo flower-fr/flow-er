@@ -1,0 +1,1224 @@
+/* ============================================================
+   Back-Office — Styles d'adaptation au-dessus de FL-UI
+   Menu horizontal en haut (navbar FL-UI), contenu centré.
+   ============================================================ */
+
+/* ---------- Écran de chargement ---------- */
+.bo-loading {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100vh; gap: 16px; color: var(--text-dim);
+}
+.bo-spinner {
+  width: 40px; height: 40px; border: 4px solid var(--border);
+  border-top-color: var(--fl-primary); border-radius: 50%;
+  animation: bo-spin .8s linear infinite;
+}
+@keyframes bo-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Layout principal (menu horizontal en haut) ---------- */
+.bo-layout { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* La navbar FL-UI est déjà horizontale — on l'étend en pleine largeur */
+.bo-layout .navbar { border-radius: 0; }
+
+/* Brand */
+.navbar-brand.bo-brand {
+  display: flex; align-items: center; gap: .5rem;
+  font-weight: 700; font-size: 1.05rem; color: var(--text);
+  text-decoration: none; margin-right: 1rem;
+}
+.navbar-brand.bo-brand:hover { text-decoration: none; color: var(--fl-primary); }
+
+/* Actions à droite de la navbar */
+.bo-navbar-actions { margin-left: auto; display: flex; align-items: center; gap: .5rem; }
+.bo-user-chip {
+  display: flex; align-items: center; gap: .5rem;
+  font-size: .85rem; color: var(--text-dim); cursor: pointer;
+  padding: .3rem .6rem; border-radius: var(--radius);
+  transition: background var(--fl-speed);
+}
+.bo-user-chip:hover { background: var(--row-hover); }
+.bo-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--fl-primary); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600; font-size: .75rem; flex-shrink: 0;
+}
+
+/* ---------- Zone de contenu ---------- */
+.bo-content {
+  width: 100%;
+  padding: .5rem 1rem; flex: 1;
+}
+.bo-page-title { font-size: 1.4rem; margin: 1rem 0 .25rem; color: var(--text); }
+.bo-page-subtitle { color: var(--text-dim); font-size: .85rem; margin-bottom: 1.25rem; }
+
+/* ---------- Grille de statistiques ---------- */
+.bo-stats-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem; margin-bottom: 1.5rem;
+}
+.bo-stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-1);
+  padding: 1.1rem 1.2rem; display: flex; align-items: center; gap: 1rem;
+}
+.bo-stat-icon {
+  width: 46px; height: 46px; border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; flex-shrink: 0;
+}
+.bo-stat-icon.blue   { background: color-mix(in srgb, var(--fl-primary) 15%, transparent); }
+.bo-stat-icon.green  { background: color-mix(in srgb, var(--fl-success) 15%, transparent); }
+.bo-stat-icon.orange { background: color-mix(in srgb, var(--fl-warning) 18%, transparent); }
+.bo-stat-icon.purple { background: color-mix(in srgb, #8b5cf6 15%, transparent); }
+.bo-stat-value { font-size: 1.4rem; font-weight: 700; line-height: 1.2; color: var(--text); }
+.bo-stat-label { font-size: .82rem; color: var(--text-dim); }
+.bo-stat-change { font-size: .75rem; font-weight: 600; }
+.bo-stat-change.up   { color: var(--fl-success); }
+.bo-stat-change.down { color: var(--fl-danger); }
+
+/* ---------- Cartes de contenu ---------- */
+.bo-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-1);
+  margin-bottom: 1.25rem;
+}
+.bo-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .8rem 1rem; border-bottom: 1px solid var(--border);
+}
+.bo-card-title { font-weight: 600; font-size: .95rem; color: var(--text); }
+.bo-card-body { padding: 1rem; }
+
+/* ---------- Barre d'outils (recherche + actions) ---------- */
+.bo-toolbar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.bo-search { position: relative; width: 100%; max-width: none; }
+.bo-search .form-control { padding-left: 2rem; }
+.bo-search::before {
+  content: "🔍"; position: absolute; left: .65rem; top: 50%;
+  transform: translateY(-50%); font-size: .8rem; opacity: .5; pointer-events: none; z-index: 2;
+}
+
+/* ---------- Tableau : adapte la table FL-UI au contexte back-office ---------- */
+.bo-table-wrap { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: auto; background: var(--surface); }
+.bo-table-wrap .table { margin: 0; }
+.bo-table-empty { text-align: center; color: var(--text-dim); padding: 2rem; }
+
+/* Actions dans les lignes */
+.bo-row-actions { display: flex; gap: .25rem; justify-content: flex-end; }
+.bo-row-actions .btn { padding: .2rem .45rem; font-size: .75rem; }
+
+/* ---------- Pagination ---------- */
+.bo-pagination { display: flex; align-items: center; justify-content: space-between; margin-top: .75rem; font-size: .82rem; color: var(--text-dim); }
+.bo-pagination-controls { display: flex; gap: .25rem; }
+.bo-pagination-controls button {
+  min-width: 30px; height: 30px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface);
+  font-size: .82rem; color: var(--text); cursor: pointer;
+  transition: background var(--fl-speed);
+}
+.bo-pagination-controls button:hover:not(:disabled) { background: var(--row-hover); }
+.bo-pagination-controls button.active { background: var(--fl-primary); color: #fff; border-color: var(--fl-primary); }
+.bo-pagination-controls button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ---------- Page de login ---------- */
+.bo-login-page {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, var(--surface-2) 0%, var(--bg) 100%);
+}
+.bo-login-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-2);
+  padding: 2.5rem; width: 100%; max-width: 400px;
+}
+.bo-login-logo { text-align: center; font-size: 2rem; margin-bottom: .5rem; }
+.bo-login-title { text-align: center; font-size: 1.15rem; font-weight: 600; margin-bottom: 1.5rem; color: var(--text); }
+.bo-login-error {
+  background: color-mix(in srgb, var(--fl-danger) 12%, transparent);
+  color: var(--fl-danger); padding: .6rem .8rem; border-radius: var(--radius);
+  font-size: .85rem; margin-bottom: 1rem; display: none;
+}
+
+/* ---------- Modales : on réutilise le système FL-UI (modal-backdrop) ---------- */
+/* Le composant modal.js est adapté pour utiliser .modal-backdrop / .modal de FL-UI */
+
+/* ---------- Toasts ---------- */
+#toast-root { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 2000; display: flex; flex-direction: column; gap: .5rem; }
+.bo-toast {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-left: 4px solid var(--fl-info);
+  padding: .7rem 1.1rem; border-radius: var(--radius);
+  box-shadow: var(--shadow-2); font-size: .85rem; min-width: 240px;
+  animation: bo-toast-in .25s ease;
+}
+.bo-toast.success { border-left-color: var(--fl-success); }
+.bo-toast.error   { border-left-color: var(--fl-danger); }
+.bo-toast.warning { border-left-color: var(--fl-warning); }
+.bo-toast.info    { border-left-color: var(--fl-info); }
+.bo-toast.leaving { animation: bo-toast-out .25s ease forwards; }
+@keyframes bo-toast-in  { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes bo-toast-out { to { transform: translateX(100%); opacity: 0; } }
+
+/* ---------- Graphique en barres ---------- */
+.bo-chart { display: flex; align-items: flex-end; gap: .5rem; height: 160px; padding-top: 1.2rem; margin-bottom: 1.4rem; }
+.bo-chart-bar {
+  flex: 1; background: var(--fl-primary); border-radius: 4px 4px 0 0;
+  min-height: 4px; position: relative; opacity: .85; transition: opacity .15s;
+}
+.bo-chart-bar:hover { opacity: 1; }
+.bo-chart-bar-label { position: absolute; bottom: -1.3rem; left: 0; right: 0; text-align: center; font-size: .65rem; color: var(--text-dim); }
+.bo-chart-bar-value { position: absolute; top: -1.1rem; left: 0; right: 0; text-align: center; font-size: .65rem; font-weight: 600; color: var(--text); }
+
+/* ---------- Détail (fiche) ---------- */
+.bo-detail-grid { display: grid; grid-template-columns: 140px 1fr; gap: .5rem 1rem; font-size: .88rem; }
+.bo-detail-grid dt { font-weight: 500; color: var(--text-dim); }
+.bo-detail-grid dd { margin: 0; color: var(--text); }
+
+/* ---------- 404 ---------- */
+.bo-not-found { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; text-align: center; }
+.bo-not-found h1 { font-size: 4rem; font-weight: 800; color: var(--fl-primary); }
+.bo-not-found p { color: var(--text-dim); margin: .5rem 0 1.25rem; }
+
+/* ---------- Utilitaires ---------- */
+.bo-text-muted { color: var(--text-dim); }
+.bo-text-right { text-align: right; }
+.bo-text-center { text-align: center; }
+.bo-mt-2 { margin-top: .5rem; }
+.bo-mt-4 { margin-top: 1rem; }
+.bo-mb-2 { margin-bottom: .5rem; }
+.bo-mb-4 { margin-bottom: 1rem; }
+.bo-d-flex { display: flex; }
+.bo-gap-2 { gap: .5rem; }
+.bo-gap-4 { gap: 1rem; }
+.bo-align-center { align-items: center; }
+.bo-justify-between { justify-content: space-between; }
+.bo-flex-1 { flex: 1; }
+
+/* ---------- Bouton flottant mode clair/sombre ---------- */
+.bo-mode-fab {
+  position: fixed; bottom: 1rem; right: 1rem; z-index: 90;
+}
+
+/* ============================================================
+   ListView — full-width container, list on page background,
+   right panel overlaid on the right edge (list scrolls under it)
+   ============================================================ */
+
+/* Bootstrap-like container: centered, max-width, side padding */
+.bo-container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 15px;
+  position: relative;
+}
+
+/* Split: list takes full width, right panel is overlaid */
+.bo-split {
+  position: relative;
+  width: 100%;
+}
+
+/* List container: no card background, scrolls horizontally under the panel */
+.bo-list-container {
+  overflow: auto;
+  max-height: calc(100vh - 140px);
+  padding-right: 360px; /* room for the overlaid right panel */
+}
+
+/* Table directly on the page background (no card) */
+.bo-list-table {
+  background: transparent;
+}
+
+/* Sticky header row */
+.bo-list-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  white-space: nowrap;
+}
+
+/* Sortable column header */
+.bo-list-table th.bo-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+.bo-list-table th.bo-sortable:hover {
+  color: var(--fl-primary);
+}
+
+/* Checkbox and action columns are narrow */
+.bo-list-check-col {
+  width: 36px;
+  min-width: 36px;
+  text-align: center;
+}
+.bo-list-action-col {
+  width: 44px;
+  min-width: 44px;
+  text-align: center;
+}
+
+/* Bottom check-all bar (sticky at bottom of the scroll container) */
+.bo-list-bottom-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--head-bg);
+  border-top: 1px solid var(--border);
+  padding: .4rem .75rem;
+  margin-right: 360px;
+}
+.bo-list-bottom-inner {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.bo-list-count {
+  font-size: .8rem;
+  color: var(--text-dim);
+}
+
+/* PRIMARY link (opening/navigation) — same color as btn-primary */
+.bo-link-primary {
+  color: var(--fl-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+.bo-link-primary:hover {
+  text-decoration: underline;
+  color: var(--fl-primary);
+}
+
+/* Right panel: overlaid on the right edge of the container */
+.bo-right-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 340px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  z-index: 10;
+}
+
+/* Global actions bar */
+.bo-global-actions {
+  display: flex;
+  gap: .5rem;
+  margin-bottom: .75rem;
+}
+
+/* Responsive: stack panels on narrow screens */
+@media (max-width: 900px) {
+  .bo-list-container { padding-right: 0; }
+  .bo-list-bottom-bar { margin-right: 0; }
+  .bo-right-panel {
+    position: static;
+    width: 100%;
+    max-height: none;
+    margin-top: 1rem;
+  }
+}
+
+/* ============================================================
+   CardView — detail panel in the right column
+   ============================================================ */
+.bo-card-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  padding: 1rem;
+}
+.bo-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.bo-card-title {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text);
+}
+.bo-card-section {
+  margin-bottom: 1.25rem;
+}
+.bo-card-section-title {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: .6rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: .3rem;
+}
+/* Two-column grid; empty fields are not rendered so the grid
+   auto-shifts the following fields into the freed cell */
+.bo-card-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem 1rem;
+}
+.bo-card-grid .form-outline {
+  margin-bottom: 0;
+}
+.bo-card-footer {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: .35rem; /* a few pixels between action buttons */
+  margin-top: 1rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 480px) {
+  .bo-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================
+   Corrections — full width, dark checkbox, outline-primary
+   icon buttons with hover relief, list closer to navbar
+   ============================================================ */
+
+/* Full width: remove max-width constraint */
+.bo-container {
+  max-width: 100%;
+  padding: 0 15px;
+}
+
+/* Bring the list closer to the navbar */
+.bo-content {
+  padding-top: .5rem;
+}
+
+/* Dark mode: checkbox background must be dark, not white */
+[data-mode="dark"] .form-check-input {
+  background-color: var(--surface-2);
+  border-color: var(--border);
+}
+[data-mode="dark"] .form-check-input:checked {
+  background-color: var(--fl-primary);
+  border-color: var(--fl-primary);
+}
+
+/* Outline-primary icon button (navigation: magnifier, pencil...)
+   Only the border and glyph are primary, background transparent */
+.bo-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius);
+  border: 1px solid var(--fl-primary);
+  color: var(--fl-primary);
+  background: transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background var(--fl-speed), box-shadow var(--fl-speed), color var(--fl-speed);
+}
+.bo-icon-btn:hover {
+  background: var(--fl-primary);
+  color: #fff;
+  text-decoration: none;
+}
+/* Light mode: shadow relief on hover */
+[data-mode="light"] .bo-icon-btn:hover {
+  box-shadow: var(--shadow-2);
+}
+
+/* Outline-primary buttons: active hover darkens background + shadow in light */
+.btn-outline-primary:hover {
+  background: color-mix(in srgb, var(--fl-primary) 18%, transparent);
+  border-color: var(--fl-primary);
+  color: var(--fl-primary);
+}
+[data-mode="light"] .btn-outline-primary:hover {
+  box-shadow: var(--shadow-2);
+}
+
+/* Search bar with FontAwesome magnifier */
+.bo-search {
+  position: relative;
+}
+.bo-search .form-control {
+  padding-left: 2.2rem;
+}
+.bo-search::before {
+  content: "\f002"; /* fa-search */
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  position: absolute;
+  left: .7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fl-primary);
+  font-size: .85rem;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Right panel: global actions below the add form */
+.bo-global-actions {
+  margin-top: .75rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+/* Each global action is its own block (some are mini-forms), buttons shrink to content */
+.bo-global-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .35rem;
+}
+.bo-global-action .btn,
+.bo-global-action a.btn {
+  width: auto;
+}
+.bo-global-action .form-control {
+  width: 100%;
+}
+.bo-global-sep {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: .5rem 0;
+  width: 100%;
+}
+
+/* Dark mode: force native checkbox appearance to dark scheme */
+[data-mode="dark"] {
+  color-scheme: dark;
+}
+[data-mode="dark"] input[type="checkbox"].form-check-input {
+  appearance: auto;
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+}
+[data-mode="dark"] input[type="checkbox"].form-check-input:checked {
+  background-color: var(--fl-primary);
+  border-color: var(--fl-primary);
+}
+
+/* ============================================================
+   Polish round 2
+   ============================================================ */
+
+/* 1. Smaller checkboxes */
+.form-check-input {
+  width: .9rem;
+  height: .9rem;
+}
+
+/* 3. Dark hover on icon-btn: keep outline, just darken background */
+[data-mode="dark"] .bo-icon-btn:hover {
+  background: color-mix(in srgb, var(--fl-primary) 22%, transparent);
+  color: var(--fl-primary);
+  box-shadow: none;
+}
+[data-mode="dark"] .btn-outline-primary:hover {
+  background: color-mix(in srgb, var(--fl-primary) 22%, transparent);
+  color: var(--fl-primary);
+  box-shadow: none;
+}
+
+/* 6. List container fills viewport height minus navbar, footer sticks to bottom */
+.bo-list-container {
+  max-height: calc(100vh - 110px);
+  display: flex;
+  flex-direction: column;
+}
+.bo-list-table {
+  flex: 1;
+}
+.bo-list-bottom-bar {
+  margin-top: auto;
+  margin-right: 510px; /* panel width 500 + gap */
+}
+
+/* 8. Detail magnifier: plain primary link (no border) */
+.bo-open-card {
+  border: none;
+  width: auto;
+  height: auto;
+  padding: .15rem .3rem;
+}
+
+/* 9. Sort arrow: triangle without vertical stem */
+.bo-sort-arrow {
+  font-size: .65rem;
+  margin-left: .2rem;
+}
+
+/* 12. Active row highlight persists while card is open */
+.bo-list-table tbody tr.bo-row-active {
+  background: var(--row-active);
+}
+
+/* 13. Right panel wider (50% more: 340 -> 500px) with open animation */
+.bo-right-panel {
+  width: 500px;
+  right: 0;
+  animation: bo-panel-in .22s cubic-bezier(.34,1.4,.64,1);
+}
+@keyframes bo-panel-in {
+  from { opacity: 0; transform: translateX(14px) scale(.97); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.bo-list-container { padding-right: 520px; }
+
+/* 7. Global actions inside a card like the search panel */
+.bo-global-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  padding: 1rem;
+  margin-top: .75rem;
+}
+
+/* 11. Load-more ellipsis button in footer */
+.bo-load-more {
+  margin-left: auto;
+}
+
+/* ============================================================
+   Polish round 3
+   ============================================================ */
+
+/* Footer: full width of the list (no margin-right — panel overlays above it) */
+.bo-list-bottom-bar {
+  margin-right: 0;
+}
+
+/* Right panel: default width 340px (search/add + global actions),
+   wide 500px only for detail card and group actions */
+.bo-right-panel {
+  width: 340px;
+  right: 0;
+}
+.bo-right-panel.bo-wide {
+  width: 500px;
+}
+.bo-list-container { padding-right: 360px; }
+.bo-list-container.bo-has-wide-panel { padding-right: 520px; }
+
+/* Panel content animation on every switch (card/group/add) */
+.bo-right-panel > * {
+  animation: bo-panel-in .22s cubic-bezier(.34,1.4,.64,1);
+}
+
+/* ============================================================
+   Footer as tfoot — stats panel on hover of sorted column
+   ============================================================ */
+.bo-list-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: .35rem .75rem;
+  font-size: .78rem;
+}
+.bo-footer-action {
+  vertical-align: middle;
+}
+.bo-footer-cell {
+  position: relative;
+}
+.bo-footer-stats {
+  cursor: help;
+}
+.bo-stats-panel {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 20;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  padding: .5rem .75rem;
+  font-size: .75rem;
+  white-space: nowrap;
+  min-width: 120px;
+}
+.bo-footer-stats:hover .bo-stats-panel {
+  display: block;
+}
+.bo-load-more {
+  padding: .1rem .45rem;
+}
+
+/* Active row (card open): same background as the card surface */
+[data-mode="light"] .bo-list-table tbody tr.bo-row-active { background: #e4e6ea; }
+[data-mode="dark"] .bo-list-table tbody tr.bo-row-active { background: rgb(41, 41, 41); }
+
+/* Search input in add panel: same dark background as checkboxes */
+[data-mode="dark"] .bo-search .form-control {
+  background: var(--bg) !important;
+}
+
+/* Header/footer of the list: very slightly lighter than the page background */
+:root { --bg-raised: #ececef; }
+[data-mode="dark"] { --bg-raised: rgb(38, 38, 38); }
+.bo-list-table thead th { background: var(--bg-raised); }
+.bo-list-table tfoot td { background: var(--bg-raised); }
+
+/* Right panel: no max-height clipping, let it grow to show all fields */
+.bo-right-panel {
+  max-height: none;
+}
+.bo-right-panel.bo-wide {
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+/* Slightly shorter input/select fields everywhere in bo2 */
+.form-control, .form-select, .fl-multi-toggle {
+  padding-top: .4rem;
+  padding-bottom: .4rem;
+  min-height: 1.85rem;
+  font-size: .88rem;
+}
+.form-outline {
+  margin-bottom: .7rem;
+}
+
+/* Compact add panel: override generic spacing to actually save vertical space */
+
+/* Restore comfortable spacing (label overlap fix), keep shorter field height */
+
+/* ============================================================
+   input-group style: attached buttons (refresh | clear | add)
+   ============================================================ */
+.bo-input-group {
+  display: flex;
+  width: 100%;
+}
+.bo-input-group .btn {
+  border-radius: 0;
+  flex: 0 0 auto;
+}
+.bo-input-group .btn:first-child {
+  border-radius: var(--btn-radius) 0 0 var(--btn-radius);
+}
+.bo-input-group .btn:last-child {
+  border-radius: 0 var(--btn-radius) var(--btn-radius) 0;
+}
+.bo-input-group .btn + .btn {
+  margin-left: -1px;
+}
+
+/* Heartbeat animation on the refresh button when criteria changed */
+@keyframes bo-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(56, 107, 192, .55); }
+  50% { box-shadow: 0 0 0 6px rgba(56, 107, 192, 0); }
+}
+.bo-btn-dirty {
+  animation: bo-pulse 1s ease-out infinite;
+}
+
+/* Search keyword field: plain text input look (no magnifier icon) */
+.bo-search::before {
+  content: none;
+}
+.bo-search .form-control {
+  padding-left: .6rem;
+}
+
+/* Align search keyword field width with the other add-panel fields */
+.bo-add-panel .bo-search {
+  width: 100%;
+  max-width: none;
+}
+
+/* ============================================================
+   DateFramePicker — date + frame links + weekdays multi-select
+   ============================================================ */
+.bo-date-frame {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.bo-dfp-date {
+  min-width: 130px;
+}
+.bo-dfp-frames {
+  display: flex;
+  gap: .4rem;
+}
+.bo-dfp-frame {
+  font-size: .95rem;
+  padding: .1rem .3rem;
+}
+.bo-dfp-frame.bo-frame-info {
+  color: var(--fl-info);
+}
+.bo-dfp-days {
+  min-width: 120px;
+  flex: 1;
+}
+.fl-multi-all {
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: .25rem;
+}
+
+/* ============================================================
+   Global field styling — same look in add panel, card and form modal
+   ============================================================ */
+.form-control,
+.form-select,
+.fl-multi-toggle,
+.fl-date .form-control,
+.fl-time .form-control {
+  padding: .4rem .6rem;
+  min-height: 1.85rem;
+  font-size: .88rem;
+}
+.form-outline {
+  margin-bottom: .7rem;
+  padding-top: .15rem;
+}
+.form-label {
+  font-size: .85rem;
+}
+.form-label.fl-static {
+  top: -.6rem;
+  font-size: .7rem;
+}
+/* Date/time masks as in-field placeholder (label stays raised) */
+.fl-date .form-control::placeholder,
+.fl-time .form-control::placeholder {
+  color: var(--text-dim);
+  opacity: .7;
+}
+
+/* Card read-only values: same field box as inputs, page background inside */
+.bo-card-value {
+  background: transparent;
+  border-bottom-width: 2px;
+}
+
+/* ============================================================
+   Uniform field sizing everywhere — remove add-panel overrides
+   ============================================================ */
+
+/* Enabled vs disabled: enabled = field background, disabled = dimmed grey */
+:root { --field-bg-disabled: #e9eaee; }
+[data-mode="dark"] { --field-bg-disabled: #3b3b3f; }
+.form-control:disabled,
+.form-select:disabled {
+  background: var(--field-bg-disabled);
+  opacity: .75;
+  color: var(--text-dim);
+  cursor: not-allowed;
+}
+.form-control:not(:disabled),
+.form-select:not(:disabled) {
+  background: var(--surface);
+}
+
+/* Card read-only values look like disabled fields (greyed background) */
+.bo-card-value {
+  background: var(--field-bg-disabled);
+  opacity: .75;
+  color: var(--text);
+}
+
+/* Force disabled/greyed look on card read-only values */
+.bo-card-value,
+.form-control:disabled,
+.form-select:disabled {
+  background: var(--field-bg-disabled) !important;
+  opacity: .75 !important;
+}
+
+/* ============================================================
+   Form modal as right-side drawer: top-right, covers navbar,
+   50vw on md+, full width on small screens, slides in from right
+   ============================================================ */
+.modal-backdrop.bo-form-backdrop {
+  padding: 0;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.modal-backdrop.bo-form-backdrop .modal.bo-form-modal {
+  width: 50vw;
+  max-width: 50vw;
+  height: 100vh;
+  max-height: 100vh;
+  margin: 0;
+  border-radius: 0;
+  overflow-y: auto;
+  animation: bo-form-slide-in .25s ease;
+}
+@keyframes bo-form-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@media (max-width: 767.98px) {
+  .modal-backdrop.bo-form-backdrop .modal.bo-form-modal {
+    width: 100vw;
+    max-width: 100vw;
+  }
+}
+
+/* Form drawer: small margin top/right, keep the click-outside nudge animation */
+.modal-backdrop.bo-form-backdrop .modal.bo-form-modal {
+  margin: 8px 8px 0 0;
+  height: calc(100vh - 8px);
+  max-height: calc(100vh - 8px);
+}
+.modal-backdrop.bo-form-backdrop .modal.bo-form-modal.fl-nudge {
+  animation: fl-nudge .55s ease;
+}
+
+/* Raised (floating) label in grey, not primary blue — covers fl-static,
+   focused inputs and inputs with a value (placeholder-shown) */
+.form-label.fl-static,
+.form-control:focus ~ .form-label,
+.form-control:not(:placeholder-shown) ~ .form-label {
+  color: var(--text-dim);
+}
+
+/* Field validation errors: red border + small red label below the field */
+.form-control.bo-invalid,
+.form-select.bo-invalid,
+.fl-multi-toggle.bo-invalid {
+  border-color: var(--fl-danger) !important;
+}
+.bo-field-error {
+  color: var(--fl-danger);
+  font-size: .75rem;
+  margin-top: .2rem;
+}
+
+/* Modal close animation: backdrop fades out, form drawer slides back to the right */
+.modal-backdrop.closing {
+  display: flex;
+  animation: bo-fade-out .2s ease forwards;
+}
+@keyframes bo-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.modal-backdrop.bo-form-backdrop.closing .modal.bo-form-modal {
+  animation: bo-form-slide-out .2s ease forwards;
+}
+@keyframes bo-form-slide-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+/* Back-office navbar (driven by /bo/navbar/:app/:tab) */
+.bo-navbar .navbar-brand img { height: 40px; display: block; border-radius: 4px; }
+.bo-navbar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.bo-profile { position: relative; }
+.bo-profile-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 200px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  padding: .35rem 0;
+  z-index: 60;
+}
+.bo-profile-menu.open { display: block; animation: fl-fade .15s ease; }
+.bo-profile-name {
+  padding: .45rem .9rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: .25rem;
+}
+.bo-profile-item {
+  display: block;
+  padding: .45rem .9rem;
+  color: var(--text);
+  text-decoration: none;
+  font-size: .88rem;
+}
+.bo-profile-item:hover { background: var(--row-hover); }
+.bo-logout { color: var(--fl-danger); }
+
+/* Navbar: plain glyph links (no outline) + margin of main background around the bar */
+.bo-nav-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--text-dim);
+  font-size: 1.05rem;
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition: color var(--fl-speed), background var(--fl-speed);
+}
+.bo-nav-glyph:hover { color: var(--text); background: var(--row-hover); text-decoration: none; }
+.bo-nav-glyph.bo-logout { color: var(--fl-danger); }
+.bo-navbar {
+  margin: .5rem .75rem 0;
+  border-radius: var(--radius-lg);
+  position: sticky;
+  top: .5rem;
+}
+
+/* Pluggable widget: exam creation form (mesCours/examForm) */
+.bo-exam-context {
+  font-size: .82rem;
+  color: var(--text-dim);
+  background: var(--surface-2, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .45rem .7rem;
+  margin-bottom: .9rem;
+}
+.bo-exam-context b { color: var(--text); }
+.bo-exam-datetime {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem 1rem;
+}
+.bo-card-action { margin-right: 0; display: inline-flex; align-items: center; justify-content: center; min-height: calc(1.3125rem + .5rem + 2px); } /* same height with or without label (btn-sm metrics) */
+.bo-card-action .fas { margin-right: .3rem; } /* glyph + label */
+.bo-card-action .fas:last-child { margin-right: 0; } /* glyph only */
+
+/* examForm widget: subject editor, instructions, grading scale, documents */
+.bo-exam-form .fl-section-title {
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-dim);
+  font-weight: 700;
+  margin: 1rem 0 .5rem;
+}
+.fl-wysiwyg-toolbar { display: flex; gap: .3rem; flex-wrap: wrap; margin-bottom: .4rem; }
+.fl-wysiwyg-toolbar .btn { padding: .25rem .6rem; }
+.fl-wysiwyg {
+  min-height: 7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .55rem .75rem;
+  background: var(--field-bg);
+  font-size: .9rem;
+}
+.fl-wysiwyg:focus { border-color: var(--fl-primary); outline: none; }
+.fl-wysiwyg:empty::before { content: "Rédigez le sujet de l'épreuve…"; color: var(--text-dim); }
+.fl-md-preview {
+  font-size: .75rem;
+  color: var(--text-dim);
+  font-family: monospace;
+  margin-top: .3rem;
+  white-space: pre-wrap;
+}
+.fl-row-list { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .4rem; }
+.fl-row-item { display: flex; align-items: center; gap: .5rem; }
+.fl-row-num { color: var(--text-dim); font-size: .85rem; min-width: 1.2rem; }
+.fl-row-remove, .fl-doc-remove {
+  border: none;
+  background: transparent;
+  color: var(--fl-danger);
+  cursor: pointer;
+  border-radius: var(--radius);
+  padding: .3rem .45rem;
+}
+.fl-row-remove:hover, .fl-doc-remove:hover { background: var(--row-hover); }
+.fl-bareme-head {
+  display: grid;
+  grid-template-columns: 1fr 110px 30px;
+  gap: .5rem;
+  font-size: .78rem;
+  color: var(--text-dim);
+  margin-bottom: .3rem;
+}
+.fl-bareme-grid { display: grid; grid-template-columns: 1fr 110px 30px; gap: .5rem; align-items: center; margin-bottom: .4rem; }
+.fl-bareme-total { font-size: .85rem; color: var(--text-dim); margin: .2rem 0; }
+.fl-field-msg { display: none; color: var(--fl-danger); font-size: .78rem; margin: .2rem 0; }
+.fl-field-msg.show { display: block; }
+.fl-inputfile-note { font-size: .78rem; color: var(--text-dim); margin: .3rem 0 0; }
+.fl-doc-list { margin-top: .5rem; display: flex; flex-direction: column; gap: .3rem; }
+.fl-doc-item {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .3rem .6rem;
+  font-size: .85rem;
+}
+.fl-doc-meta { color: var(--text-dim); font-size: .78rem; margin-left: auto; }
+
+/* examForm: 3-col datetime + students step */
+.bo-exam-datetime { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* Jour / Heure / Durée: equal widths */
+.bo-exam-footer { margin-top: 1.2rem; }
+.bo-student-row { align-items: center; }
+.bo-student-name { flex: 1; font-size: .9rem; }
+.bo-student-duree { width: 90px; }
+
+/* examForm: teacher autocomplete dropdown */
+.bo-autocomplete-list {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  max-height: 220px;
+  overflow: auto;
+  padding: .25rem 0;
+}
+.bo-autocomplete-list.open { display: block; animation: fl-fade .15s ease; }
+.bo-autocomplete-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  padding: .4rem .75rem;
+  font-size: .88rem;
+  cursor: pointer;
+}
+.bo-autocomplete-item:hover { background: var(--row-hover); }
+.form-outline { position: relative; }
+
+/* navbar applications switcher (right side, before the user menu) */
+.bo-apps-btn { gap: .3rem; font-size: .875rem; white-space: nowrap; } /* label on one line */
+.bo-apps-menu .bo-profile-item.active { font-weight: 600; color: var(--fl-primary); }
+
+/* ---------- calendar view (params.calendarView) ---------- */
+.bo-view-switch { margin-bottom: .75rem; }
+.bo-view-switch .fas { margin-right: .3rem; }
+.bo-cal-nav { display: flex; align-items: center; gap: .4rem; flex-wrap: nowrap; margin-bottom: .6rem; }
+.bo-cal-title { margin-left: .4rem; font-weight: 600; color: var(--text); }
+.bo-cal-date { min-width: 130px; }
+.bo-cal-grid {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: auto;
+  background: var(--surface);
+  font-size: .8rem;
+}
+.bo-cal-corner, .bo-cal-head {
+  padding: .5rem .25rem; text-align: center; font-weight: 600;
+  background: var(--surface-2); color: var(--text);
+  border-bottom: 1px solid var(--border); border-left: 1px solid var(--border);
+}
+.bo-cal-head small { display: block; font-weight: 400; color: var(--text-dim); }
+.bo-cal-head.today { background: color-mix(in srgb, var(--fl-primary) 18%, var(--surface-2)); }
+.bo-cal-head.we { color: var(--text-dim); }
+.bo-cal-gutter { border-top: 1px solid var(--border); }
+.bo-cal-hour {
+  height: 48px; font-size: .68rem; color: var(--text-dim);
+  text-align: right; padding-right: .4rem; transform: translateY(-.5em);
+}
+.bo-cal-col {
+  position: relative; border-left: 1px solid var(--border); border-top: 1px solid var(--border);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0, transparent 47px, var(--border) 47px, var(--border) 48px),
+    var(--surface);
+}
+.bo-cal-col.we { background-color: var(--surface-2); }
+.bo-cal-col.today { background-color: color-mix(in srgb, var(--fl-primary) 7%, var(--surface)); }
+.bo-cal-slot {
+  position: absolute; z-index: 2; box-sizing: border-box;
+  background: var(--slot-bg, var(--surface-2));
+  border: 1px solid var(--slot-border, var(--border));
+  border-left: 4px solid var(--slot-accent, var(--fl-primary));
+  border-radius: .4rem; padding: 2px 6px; line-height: 1.3; overflow: hidden;
+  cursor: pointer; font-size: .72rem; color: var(--text);
+}
+.bo-cal-slot:hover { filter: brightness(.96); box-shadow: var(--shadow-1); }
+.bo-cal-slot .m { font-weight: 700; display: block; }
+.bo-cal-slot .mo { display: block; font-weight: 600; }
+.bo-cal-slot .ty { display: inline-block; font-weight: 600; }
+.bo-cal-slot .fo { display: block; }
+.bo-cal-slot .g { display: block; color: var(--text-dim); }
+.bo-cal-slot .sa { display: block; font-size: .9em; font-style: italic; color: var(--text-dim); }
+.bo-cal-slot .sa::before { content: "📍 "; font-style: normal; }
+.bo-cal-slot .vi { display: block; font-size: .9em; color: var(--fl-primary); font-weight: 600; word-break: break-all; }
+/* program themes (slot colors) */
+.bo-cal-slot.t-bachelor { --slot-bg: #e9f7ee; --slot-border: #bfe5cb; --slot-accent: #2f9e44; }
+.bo-cal-slot.t-m1       { --slot-bg: #fff4e0; --slot-border: #ffd8a8; --slot-accent: #e8590c; }
+.bo-cal-slot.t-m2       { --slot-bg: #f3e8ff; --slot-border: #dcc8f5; --slot-accent: #7048c8; }
+.bo-cal-slot.t-llm      { --slot-bg: #e0f5f5; --slot-border: #a8e6e6; --slot-accent: #0c8599; }
+.bo-cal-slot.t-autre    { --slot-bg: #f1f3f5; --slot-border: #dfe3e8; --slot-accent: #868e96; }
+[data-mode="dark"] .bo-cal-slot.t-bachelor { --slot-bg: #153522; --slot-border: #2f6b40; --slot-accent: #51cf66; }
+[data-mode="dark"] .bo-cal-slot.t-m1       { --slot-bg: #3a2a14; --slot-border: #7a4d1c; --slot-accent: #ff922b; }
+[data-mode="dark"] .bo-cal-slot.t-m2       { --slot-bg: #2c2140; --slot-border: #563d90; --slot-accent: #9775fa; }
+[data-mode="dark"] .bo-cal-slot.t-llm      { --slot-bg: #12333a; --slot-border: #1f6673; --slot-accent: #3bc9db; }
+[data-mode="dark"] .bo-cal-slot.t-autre    { --slot-bg: #2b2f36; --slot-border: #495057; --slot-accent: #adb5bd; }
+.bo-cal-legend { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; font-size: .75rem; color: var(--text-dim); }
+.bo-cal-legend .chip { display: inline-flex; align-items: center; gap: .3rem; }
+.bo-cal-legend .sw { width: 12px; height: 12px; border-radius: 3px; }
+.bo-cal-legend .sw.t-bachelor { background: #2f9e44; }
+.bo-cal-legend .sw.t-m1 { background: #e8590c; }
+.bo-cal-legend .sw.t-m2 { background: #7048c8; }
+.bo-cal-legend .sw.t-llm { background: #0c8599; }
+.bo-cal-legend .sw.t-autre { background: #868e96; }
+.bo-cal-empty { font-style: italic; color: var(--text-dim); margin: .25rem 0 0; }
+@media (max-width: 768px) {
+  .bo-cal-grid { font-size: .65rem; }
+  .bo-cal-slot { font-size: .6rem; }
+}
+
+/* calendar zone: same right padding as the list container so the overlaid panel never covers it */
+.bo-cal-zone { padding-right: 360px; }
+.bo-cal-zone.bo-has-wide-panel { padding-right: 520px; }
+@media (max-width: 900px) {
+  .bo-cal-zone, .bo-cal-zone.bo-has-wide-panel { padding-right: 0; }
+}
+
+/* compact calendar nav bar: everything on one line, title never wraps */
+.bo-cal-nav { font-size: .8rem; }
+.bo-cal-nav .btn { font-size: .72rem; padding: .12rem .4rem; min-height: 1.55rem; white-space: nowrap; flex-shrink: 0; } /* no truncated labels (ex. AUJOURD'HUI) */
+.bo-cal-nav .bo-cal-title { white-space: nowrap; font-size: .85rem; font-weight: 600; }
+.bo-cal-nav .bo-cal-date { min-width: 118px; }
+
+/* linkEntity list cells: "Plusieurs valeurs..." + hover dropdown */
+.bo-multi { position: relative; cursor: default; border-bottom: 1px dotted var(--text-dim); }
+.bo-multi-drop {
+  display: none; position: absolute; z-index: 30; top: 100%; left: 0;
+  min-width: 180px; max-width: 320px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-2); padding: .35rem 0;
+}
+.bo-multi:hover .bo-multi-drop { display: block; }
+.bo-multi-item { display: block; padding: .25rem .75rem; white-space: nowrap; color: var(--text); }
+
+/* ---------- list grouping (/M /S /J on the sorted date column) ---------- */
+.bo-group-menu { margin-left: .35rem; font-size: .75rem; }
+.bo-grp-link { color: var(--fl-primary); text-decoration: none; margin-right: .15rem; }
+.bo-grp-link:hover { text-decoration: underline; }
+.bo-grp-link.active { color: var(--fl-info); font-weight: 700; }
+tr.bo-list-group td { background: var(--surface-2); border-top: 1px solid var(--border); font-weight: 600; }
+.bo-list-group-label.bo-grp-current { font-style: italic; }
+.bo-group-fold { font-size: .8rem; }
+
+/* planning conflict highlight (params.consistency.conflictResources highlight) */
+td.bo-cell-danger { color: var(--fl-danger); font-weight: 700; }

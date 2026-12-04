@@ -17,6 +17,7 @@ module.exports = {
         adr_state: { entity: "place", column: "adr_state", audit: true },
         vat_identifier: { entity: "place", column: "vat_identifier", audit: true },
         adr_country: { entity: "place", column: "adr_country", audit: true },
+        calendar: { "entity": "place", "column": "calendar", "type": "json" },
         bank_name: { entity: "place", column: "bank_name", audit: true },
         bank_account: { entity: "place", column: "bank_account", audit: true, sensitive: true },
         bank_identifier: { entity: "place", column: "bank_identifier", sensitive: true },

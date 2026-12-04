@@ -2,6 +2,7 @@ import View from "../View.js"
 import Toast from "../toast/Toast.js"
 import AddTag from "./AddTag.js"
 import computeCalendar from "../../utils/computeCalendar.js"
+import computeScope from "../../utils/computeScope.js"
 
 export default class AddForm extends View
 {
@@ -256,7 +257,7 @@ export default class AddForm extends View
         const toAdd = []
         for (const entry of this.scope) {
             const exists = (this.existing || []).some(row => {
-                return Object.entries(entry).every(([key, value]) => row[key].startsWith(value))
+                return Object.entries(entry).every(([key, value]) => row[key] === value)
             })
             if (!exists) {
                 toAdd.push(entry)
@@ -282,27 +283,7 @@ export default class AddForm extends View
 
     triggerScopeChange = async () =>
     {
-        this.scope = []
-
-        for (const propertyId of this.iterators) {
-            const property = this.properties[propertyId]
-            if (property.type === "date") {
-                const value = document.getElementById(`flAdd-${ propertyId }-${this.layout.screenIndex}`).value
-                if (value) {
-                    const days = Array.from(document.getElementById(`flAdd-days_${ propertyId }-${this.layout.screenIndex}`).selectedOptions).map(option => parseInt(option.value))
-                    const scope = computeCalendar(moment(value, "DD/MM/YYYY").format("YYYY-MM-DD"), property.frame, this.calendars, days)
-                    for (const date of scope) {
-                        this.scope.push((res => { res[propertyId] = date; return res })({}))
-                    }
-                }
-            }
-            else {
-                const value = document.getElementById(`flAdd-${ propertyId }-${this.layout.screenIndex}`).value
-                if (value) {
-                    this.scope.push((res => { res[propertyId] = value; return res })({}))
-                }
-            }
-        }
+        this.scope = computeScope(this.iterators, this.properties, document.getElementById(`flAddForm-${this.layout.screenIndex}`), this.calendars, this.layout.screenIndex)
 
         this.existing = await this.retrieveExistingData()
         this.triggerAddButton()
@@ -564,8 +545,13 @@ export default class AddForm extends View
             }
 
             // Build the request body
-            let body = { status: "new" }
-            for (const [propertyId, property] of Object.entries(properties)) {
+            let body = {}
+            for (const [propertyId, target] of Object.entries(posts.add.body)) {
+                const property = properties[propertyId]
+                if (target !== "form") {
+                    body[propertyId] = target
+                    continue
+                }
                 const input = document.getElementById(`flAdd-${ propertyId }-${ layout.screenIndex }`)
                 if (property.type === "date") {
                     const val = input.value
