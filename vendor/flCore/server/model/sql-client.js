@@ -12,10 +12,18 @@ const createSqlClient = async ({ config, logger, dbName }) =>
 {
     const db = mysql2.createPool({
         connectionLimit: 100,
+        /* Cycle de vie des connexions : évite de distribuer une connexion tuée par le serveur
+           (wait_timeout) → "Can't add new command when connection is in close state". */
+        maxIdle: 20,              /* connexions idle max conservées dans le pool */
+        idleTimeout: 60000,       /* une connexion idle est fermée par le pool après 60 s */
+        enableKeepAlive: true,    /* TCP keepalive : détecte les connexions mortes */
+        keepAliveInitialDelay: 10000,
+        waitForConnections: true,
+        queueLimit: 0,
         host: config.host,
-        port: config.port, 
-        user: config.user, 
-        password: config.password, 
+        port: config.port,
+        user: config.user,
+        password: config.password,
         database : (dbName) ? dbName : config.database,
         dateStrings: true
     })
@@ -53,15 +61,25 @@ const getConnection = ({ logger, closure }) => async () =>
     logger && logger.debug("Connection to db obtained")
 }
             
-const execute = ({ logger, closure }) => async (options) => 
+const execute = ({ logger, closure }) => async (options) =>
 {
     const { context, type, entity } = options
     // if (!context) throw new Error("missing context")
     if (!type) throw new Error("missing type")
     if (!entity) throw new Error("missing entity")
     logger && logger.debug(`request ${ type } executed on entity ${ entity }`)
-    const result = await sql(options, closure.connection, logger)
-    return result
+    try {
+        return await sql(options, closure.connection, logger)
+    }
+    catch (err) {
+        /* Connexion du pool morte (close state / connexion perdue) : on retombe sur le pool
+           et on rejoue UNE fois. Uniquement hors transaction (closure.connection === pool). */
+        if (closure.connection === closure.db && /close state|CONNECTION_LOST|ECONNRESET|PROTOCOL_CONNECTION_LOST/.test(err.message || "")) {
+            logger && logger.warn("connexion pool morte, retry: " + err.message)
+            return await sql(options, closure.db, logger)
+        }
+        throw err
+    }
 }
 
 const releaseConnection = ({ logger, closure }) => async () => 

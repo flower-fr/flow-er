@@ -26,12 +26,14 @@ module.exports = {
         "value": {
             "entity": "audit",
             "column": "value",
-            "type": "text"
+            "type": "text",
+            "max_length": 65535
         },
         "previous_value": {
             "entity": "audit",
             "column": "previous_value",
-            "type": "text"
+            "type": "text",
+            "max_length": 65535
         },
         "visibility": {
             "entity": "audit",
