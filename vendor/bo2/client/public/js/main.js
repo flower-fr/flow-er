@@ -3,19 +3,20 @@
  * Registers routes, applies the auth guard, starts the router.
  */
 
-import { route, beforeEach, notFound, startRouter, navigate, getCurrentPath } from "./core/router.js?v=89"
-import { getState, restoreSession } from "./core/store.js?v=89"
-import { h } from "./core/dom.js?v=89"
+import { route, beforeEach, notFound, startRouter, navigate, getCurrentPath } from "./core/router.js?v=101"
+import { getState, restoreSession } from "./core/store.js?v=101"
+import { h } from "./core/dom.js?v=101"
 
-import { loginView } from "./views/login.js?v=89"
-import { dashboardView } from "./views/dashboard.js?v=89"
-import { usersView } from "./views/users.js?v=89"
-import { productsView } from "./views/products.js?v=89"
-import { ordersView } from "./views/orders.js?v=89"
-import { settingsView } from "./views/settings.js?v=89"
-import { renderBoPage, computeInitialWhere } from "./core/engine.js?v=89"
-import { layout } from "./components/layout.js?v=89"
-import { renderBoNavbar } from "./components/navbar.js?v=89"
+import { loginView } from "./views/login.js?v=101"
+import { dashboardView } from "./views/dashboard.js?v=101"
+import { usersView } from "./views/users.js?v=101"
+import { productsView } from "./views/products.js?v=101"
+import { ordersView } from "./views/orders.js?v=101"
+import { settingsView } from "./views/settings.js?v=101"
+import { renderBoPage, computeInitialWhere } from "./core/engine.js?v=101"
+import { listProperties } from "./core/propertyRenderer.js?v=101"
+import { layout } from "./components/layout.js?v=101"
+import { renderBoNavbar } from "./components/navbar.js?v=101"
 
 // Demo route: renders a viewModel-driven page from doc/example-viewModel-*/
 async function demoViewModelView(params) {
@@ -136,7 +137,7 @@ async function boIndexView(params) {
         if (ov.time) extraCols.add(ov.time)
         if (ov.duration) extraCols.add(ov.duration)
     }
-    const cols = [...new Set([...Object.keys(viewModel.list.properties || {}), ...extraCols])].join(",")
+    const cols = [...new Set([...Object.keys(listProperties(viewModel.list)), ...extraCols])].join(",")
     // Conflict detection runs over the whole table, not just the displayed/filtered rows:
     // fetch id + resource/overlay columns without where/limit
     let consistencyRows = null

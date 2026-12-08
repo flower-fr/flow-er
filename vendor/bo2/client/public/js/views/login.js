@@ -2,11 +2,11 @@
  * Login view — sign-in page with FL-UI styles.
  */
 
-import { h } from "../core/dom.js?v=89"
-import { login } from "../core/store.js?v=89"
-import { navigate } from "../core/router.js?v=89"
-import { toast } from "../components/toast.js?v=89"
-import { mockApi } from "../services/mockData.js?v=89"
+import { h } from "../core/dom.js?v=101"
+import { login } from "../core/store.js?v=101"
+import { navigate } from "../core/router.js?v=101"
+import { toast } from "../components/toast.js?v=101"
+import { mockApi } from "../services/mockData.js?v=101"
 
 export function loginView() {
     const emailInput = h("input", {

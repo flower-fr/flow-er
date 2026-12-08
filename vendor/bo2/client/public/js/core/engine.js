@@ -14,13 +14,14 @@
  * ACL: actions are hidden if the user role is not allowed.
  */
 
-import { h, escapeHtml } from "./dom.js?v=89"
-import { createListView } from "../components/listView.js?v=89"
-import { createCalendarView } from "../components/calendarView.js?v=89"
-import { createCardView } from "../components/cardView.js?v=89"
-import { openFormView } from "../components/formView.js?v=89"
-import { renderProperty, initWidgets } from "./propertyRenderer.js?v=89"
-import { createT, mergeTranslations } from "./i18n.js?v=89"
+import { h, escapeHtml } from "./dom.js?v=101"
+import { createListView } from "../components/listView.js?v=101"
+import { createCalendarView } from "../components/calendarView.js?v=101"
+import { createCardView } from "../components/cardView.js?v=101"
+import { openFormView } from "../components/formView.js?v=101"
+import { renderProperty, initWidgets, listProperties } from "./propertyRenderer.js?v=101"
+import { createT, mergeTranslations } from "./i18n.js?v=101"
+import { toast } from "../components/toast.js?v=101"
 
 /**
  * Checks if a role is allowed for a given action per the acl viewModel.
@@ -57,7 +58,7 @@ async function runGlobalExport(action, entity, getWhere) {
     const rawToken = (fparams.params && fparams.params[0]) || ""
     const token = rawToken === "today" ? new Date().toISOString().split("T")[0] : rawToken
     const fileName = (fparams.template || "export.xlsx").replace("%s", token)
-    const { exportXlsx } = await import("./exportXlsx.js?v=89")
+    const { exportXlsx } = await import("./exportXlsx.js?v=101")
     await exportXlsx(fileName, config, rows)
 }
 
@@ -67,7 +68,7 @@ async function runGlobalExport(action, entity, getWhere) {
  */
 async function runGlobalImport(action, entity, file, onRefresh) {
     if (!file) return
-    const { importXlsx } = await import("./exportXlsx.js?v=89")
+    const { importXlsx } = await import("./exportXlsx.js?v=101")
     const rows = await importXlsx(file)
     if (!rows.length) return
     await fetch(`/core/v1/${entity}`, {
@@ -601,11 +602,26 @@ export function renderBoPage(viewModel, options = {}) {
         setWide(true)
         rightPanel.innerHTML = ""
         const groupModel = viewModel.group || {}
-        const panel = h("div", { class: "bo-card-panel bo-add-panel" })
-        panel.appendChild(h("h6", {
-            class: "bo-card-section-title",
-            textContent: `${t("groupedActions", "Group actions")} (${selectedIds.length})`,
-        }))
+        // Same card + block layout as the global actions panel (bo2/global):
+        // each action is its own block separated by <hr>, buttons shrink to content
+        const card = h("div", { class: "bo-global-card" })
+        const panel = h("div", { class: "bo-global-actions", style: "margin-top:0;padding-top:0;border-top:none;" })
+        // Header with close cross (same btn-close as the form modal): back to the add panel
+        const closeBtn = h("button", {
+            class: "btn-close",
+            textContent: "✕",
+            "aria-label": t("close", "Close"),
+            onClick: () => { listView.clearSelection(); showAddPanel() },
+        })
+        card.appendChild(h("div", { style: "display:flex;justify-content:space-between;align-items:center;" }, [
+            h("h6", {
+                class: "bo-card-section-title",
+                style: "margin:0;",
+                textContent: `${t("groupedActions", "Group actions")} (${selectedIds.length})`,
+            }),
+            closeBtn,
+        ]))
+        panel._mergedPropsHolder = true
 
         // POST/DELETE one row per selected id, values mapped from post.body.rows:
         // "matchingRow" -> the selected row id, "form" -> the group form field value
@@ -622,51 +638,104 @@ export function renderBoPage(viewModel, options = {}) {
             }
             const mapping = (post.body && post.body.rows) || { id: "matchingRow" }
             const rows = selectedIds.map((id) => {
+                const matching = currentRows.find((r) => String(r.id) === String(id)) || { id }
                 const row = {}
                 for (const [col, target] of Object.entries(mapping)) {
-                    if (target === "matchingRow") row[col] = id
-                    else if (target === "form") row[col] = values[col]
+                    if (target === "matchingRow") row[col] = matching[col] != null ? matching[col] : id
+                    else if (target === "form") {
+                        let v = values[col]
+                        // textarea with variables (ex. {prenom} -> row n_first): substitute per row
+                        const fdef = (tab.layout && tab.layout[col]) || {}
+                        if (fdef.variables && typeof v === "string") {
+                            for (const [varName, prop] of Object.entries(fdef.variables)) {
+                                v = v.split(`{${varName}}`).join(matching[prop] != null ? String(matching[prop]) : "")
+                            }
+                        }
+                        row[col] = v
+                    }
                     else row[col] = target
                 }
                 return row
             })
             const url = `/${post.controller}/${post.action}${post.entity ? `/${post.entity}` : ""}`
-            const res = await fetch(url, {
-                method: post.method || "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(rows),
-            })
+            // Multipart whenever the post declares a file field (ex. smtp attachment):
+            // endpoints behind upload.single() always expect formData, with or without file
+            const fileField = post.body && post.body.file
+            const fileInput = fileField ? panel.querySelector(`#field-${fileField}`) : null
+            let res
+            if (fileField) {
+                const fd = new FormData()
+                fd.append("rows", JSON.stringify(rows))
+                if (fileInput && fileInput.files && fileInput.files[0]) {
+                    fd.append("attachment", fileInput.files[0], fileInput.files[0].name)
+                }
+                res = await fetch(url, { method: post.method || "POST", credentials: "include", body: fd })
+            } else {
+                res = await fetch(url, {
+                    method: post.method || "POST",
+                    credentials: "include",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(rows),
+                })
+            }
             if (!res.ok) throw new Error(`${post.method} ${url} -> ${res.status}`)
             await refetch()
-            showAddPanel()
         }
 
+        const tabButtons = []
+        // Run a group action: disable all tab buttons while the request is in flight,
+        // then re-enable them, reset this action's form and show a success/error toast
+        const runAndNotify = async (tab, rebuildForm) => {
+            tabButtons.forEach((b) => { b.disabled = true })
+            try {
+                await runGroupPost(tab)
+                toast(t("requestRegistered", "Request registered"), "success")
+            } catch (e) {
+                console.error("[bo2] group action failed:", e.message)
+                toast(`${t("error", "Error")}: ${e.message}`, "error")
+            } finally {
+                tabButtons.forEach((b) => { b.disabled = false })
+                if (rebuildForm) rebuildForm()
+            }
+        }
+        let firstTab = true
         for (const [key, tab] of Object.entries(groupModel.tabs || {})) {
             if (!isAllowed(acl, "group", userRole)) continue
             const post = tab.post
             if (!post) continue
+            if (!firstTab) panel.appendChild(h("hr", { class: "bo-global-sep" }))
+            firstTab = false
+            const block = h("div", { class: "bo-global-action" })
+            panel.appendChild(block)
             const label = post.label || key
             const cls = post.class === "danger" ? "btn-danger" : "btn-warning"
 
             if (tab.form && tab.form.length) {
                 // Grouped update: a mini form with the tab fields, then one row per selected id
-                const formEl = h("div", { class: "bo-group-form" })
+                const formEl = h("div", { class: "bo-group-form", style: "width:100%;" })
                 const mergedProps = {}
-                for (const key2 of tab.form) {
-                    const def = { ...((groupModel.properties || {})[key2] || {}) }
-                    if (!def.type) continue
-                    mergedProps[key2] = def
-                    const fieldEl = renderProperty(key2, def, "form", "", {}, t)
-                    if (fieldEl instanceof HTMLElement) formEl.appendChild(fieldEl)
+                const buildForm = () => {
+                    formEl.innerHTML = ""
+                    for (const key2 of tab.form) {
+                        const def = { ...((groupModel.properties || {})[key2] || {}), ...((tab.layout || {})[key2] || {}) }
+                        if (!def.type) continue
+                        const initial = def.type === "hidden" && def.value != null ? def.value : ""
+                        const fieldEl = renderProperty(key2, def, "form", initial, {}, t)
+                        if (fieldEl instanceof HTMLElement) formEl.appendChild(fieldEl)
+                    }
+                    panel._mergedProps = mergedProps
+                    initWidgets(mergedProps, formEl)
                 }
-                panel._mergedProps = mergedProps
-                panel.appendChild(formEl)
-                initWidgets(mergedProps, formEl)
+                for (const key2 of tab.form) {
+                    const def = { ...((groupModel.properties || {})[key2] || {}), ...((tab.layout || {})[key2] || {}) }
+                    if (def.type) mergedProps[key2] = def
+                }
+                buildForm()
+                block.appendChild(formEl)
                 let confirm = false
                 const btn = h("button", {
                     class: `btn ${cls} btn-sm`,
-                    style: "width:100%;margin-top:.5rem;",
+                    style: "margin-top:.5rem;",
                     textContent: `${label} (${selectedIds.length})`,
                     onClick: async () => {
                         if (post.class === "danger" && !confirm) {
@@ -675,20 +744,18 @@ export function renderBoPage(viewModel, options = {}) {
                             btn.textContent = `${t("confirm", "Confirmer")} ? (${selectedIds.length})`
                             return
                         }
-                        try {
-                            await runGroupPost(tab)
-                        } catch (e) {
-                            console.error("[bo2] group action failed:", e.message)
-                        }
+                        confirm = false
+                        btn.textContent = `${label} (${selectedIds.length})`
+                        await runAndNotify(tab, buildForm)
                     },
                 })
-                panel.appendChild(btn)
+                tabButtons.push(btn)
+                block.appendChild(btn)
             } else {
                 // No form (ex. delete): a single button, danger requires confirmation
                 let confirm = false
                 const btn = h("button", {
                     class: `btn ${cls} btn-sm`,
-                    style: "width:100%;margin-bottom:.5rem;",
                     textContent: `${label} (${selectedIds.length})`,
                     onClick: async () => {
                         if (post.class === "danger" && !confirm) {
@@ -696,17 +763,17 @@ export function renderBoPage(viewModel, options = {}) {
                             btn.textContent = `${t("confirm", "Confirmer")} ? (${selectedIds.length})`
                             return
                         }
-                        try {
-                            await runGroupPost(tab)
-                        } catch (e) {
-                            console.error("[bo2] group action failed:", e.message)
-                        }
+                        confirm = false
+                        btn.textContent = `${label} (${selectedIds.length})`
+                        await runAndNotify(tab, null)
                     },
                 })
-                panel.appendChild(btn)
+                tabButtons.push(btn)
+                block.appendChild(btn)
             }
         }
-        rightPanel.appendChild(panel)
+        card.appendChild(panel)
+        rightPanel.appendChild(card)
     }
 
     // Persist a form submit through the action defined in the form config:
@@ -787,10 +854,12 @@ export function renderBoPage(viewModel, options = {}) {
     let listView = null
 
     // Server-side refetch of the list with the current query (merged with partial updates)
+    let currentRows = rows
     async function refetch(partial = {}) {
         if (!onQuery) return
         Object.assign(query, partial)
         const newRows = await onQuery({ ...query })
+        currentRows = newRows
         if (listView) listView.setRows(newRows, query.limit)
         if (calView) {
             calView.setRows(newRows)
@@ -803,7 +872,7 @@ export function renderBoPage(viewModel, options = {}) {
     }
 
     listView = createListView({
-        properties: listModel.properties || {},
+        properties: listProperties(listModel),
         rows,
         defaultOrder,
         limitParam,
@@ -839,7 +908,7 @@ export function renderBoPage(viewModel, options = {}) {
         calView = createCalendarView({
             t,
             onOpenCard: (row) => showCard(row),
-            properties: listModel.properties || {},
+            properties: listProperties(listModel),
             // calendar prev/next/today/date: sync the add-panel search date, then refresh list + calendar
             onNavigate: (d) => {
                 const panel = rightPanel.querySelector(".bo-add-panel")

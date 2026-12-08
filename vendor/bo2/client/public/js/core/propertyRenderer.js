@@ -9,8 +9,8 @@
  *   DANGER (red)    -> irreversible actions (with confirmation)
  */
 
-import { h, escapeHtml } from "./dom.js?v=89"
-import { createDateFramePicker } from "../components/dateFramePicker.js?v=89"
+import { h, escapeHtml } from "./dom.js?v=101"
+import { createDateFramePicker } from "../components/dateFramePicker.js?v=101"
 
 /**
  * Formats a date value as DD/MM/YYYY.
@@ -154,8 +154,9 @@ function renderListCell(key, def, value, row = {}) {
  * shifts the following fields to fill the gap).
  * @returns {HTMLElement|null}
  */
-function renderCardField(key, def, value) {
-    if (value == null || value === "" || (Array.isArray(value) && value.length === 0)) {
+function renderCardField(key, def, value, row = {}) {
+    // "link" fields are computed (href from def.value + def.params), they have no row value
+    if (def.type !== "link" && (value == null || value === "" || (Array.isArray(value) && value.length === 0))) {
         return null
     }
     let display
@@ -192,8 +193,15 @@ function renderCardField(key, def, value) {
         break
     }
     case "link": {
-        // Link with %s placeholder replaced by the row id (or value params)
-        const href = def.value ? def.value.replace("%s", escapeHtml(String(value))) : "#"
+        // Link with %s placeholders replaced by the row values named in def.params
+        // (ex. params: ["id"] -> /mes-cours/bo-time-table/<row.id>); fallback to the value
+        let href = def.value || "#"
+        const params = Array.isArray(def.params) ? def.params : []
+        if (params.length) {
+            params.forEach((p) => { href = href.replace("%s", escapeHtml(String(row[p] != null ? row[p] : ""))) })
+        } else if (value != null && value !== "") {
+            href = href.replace("%s", escapeHtml(String(value)))
+        }
         display = h("a", { href, textContent: def.label || value, target: "_blank", rel: "noopener" })
         break
     }
@@ -364,6 +372,12 @@ function renderFormField(key, def, value, t = null, opts = {}) {
         // Duration in minutes, 5-minute step as in the exam form
         input = h("input", { type: "number", class: "form-control", id, name: key, min: "0", step: String(def.step || 5), placeholder: " ", value: value ?? "" })
         break
+    case "textarea":
+        input = h("textarea", { class: "form-control", id, name: key, rows: "4", placeholder: " ", textContent: value ?? "" })
+        break
+    case "file":
+        input = h("input", { type: "file", class: "form-control form-control-sm", id, name: key })
+        break
     case "link":
         return h("div", { class: "form-outline" }, [
             h("a", { href: def.value || "#", textContent: def.label || key, target: "_blank", rel: "noopener" }),
@@ -424,12 +438,27 @@ export function renderProperty(key, def, context, value, row = {}, t = null, opt
     case "list":
         return renderListCell(key, def, value, row) // row needed for linkEntity resolution
     case "card":
-        return renderCardField(key, def, value)
+        return renderCardField(key, def, value, row)
     case "form":
         return renderFormField(key, def, value, t, { ...opts, row }) // row gives the foreign label (vector autocomplete)
     default:
         return escapeHtml(value ?? "")
     }
+}
+
+/**
+ * Effective list properties: the "layout" map (property key -> override) drives
+ * the columns when present, each definition merged over "properties" (backward
+ * compatible when no layout). Hidden properties stay in the data (ex. used by
+ * group actions) but are not displayed.
+ */
+export function listProperties(listModel) {
+    const props = (listModel && listModel.properties) || {}
+    const layout = (listModel && listModel.layout) || {}
+    const keys = [...Object.keys(layout), ...Object.keys(props).filter((k) => !(k in layout))]
+    const merged = {}
+    for (const k of keys) merged[k] = { ...(props[k] || {}), ...(layout[k] || {}) }
+    return merged
 }
 
 /**

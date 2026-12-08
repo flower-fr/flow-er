@@ -14,7 +14,7 @@
  *   (legacy keys "Change password" / "Light vs dark mode" / "Log out" still supported)
  */
 
-import { h, escapeHtml } from "../core/dom.js?v=89"
+import { h, escapeHtml } from "../core/dom.js?v=101"
 
 /**
  * Fetches the navbar config and renders the navbar element.
@@ -112,6 +112,17 @@ export async function renderBoNavbar({ app = "mes_notes", tab = "exam" } = {}) {
             onClick: (e) => {
                 e.preventDefault()
                 if (window.flToggleMode) window.flToggleMode()
+                // Persist the theme on the session profile (profile.theme via core/v1)
+                const mode = document.documentElement.getAttribute("data-mode") === "dark" ? "dark" : "light"
+                const pid = cfg.user && cfg.user.profile_id
+                if (pid) {
+                    fetch(`/core/v1/profile?id=${pid}`, {
+                        method: "POST",
+                        credentials: "include",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify([{ theme: mode }]),
+                    }).catch((err) => console.error("[bo2] theme persist failed:", err))
+                }
             },
         }),
         h("a", {

@@ -10,7 +10,7 @@
  *   defaultFrame      : "day" | "week" | "month" | "year" (rendered with info class)
  */
 
-import { h } from "../core/dom.js?v=89"
+import { h } from "../core/dom.js?v=101"
 
 const FRAMES = [
     { key: "day", glyph: "fa-calendar-day" },

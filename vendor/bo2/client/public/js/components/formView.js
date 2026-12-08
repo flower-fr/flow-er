@@ -10,9 +10,9 @@
  *   - On submit, collects values and calls onSubmit(values)
  */
 
-import { h } from "../core/dom.js?v=89"
-import { renderProperty, initWidgets, setFieldError, clearFieldError, linkedIds } from "../core/propertyRenderer.js?v=89"
-import { openModal } from "./modal.js?v=89"
+import { h } from "../core/dom.js?v=101"
+import { renderProperty, initWidgets, setFieldError, clearFieldError, linkedIds } from "../core/propertyRenderer.js?v=101"
+import { openModal } from "./modal.js?v=101"
 
 /**
  * Collects current values from the rendered form fields.

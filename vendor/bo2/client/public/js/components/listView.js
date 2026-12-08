@@ -12,9 +12,9 @@
  *   - Active row stays highlighted while the card is open
  */
 
-import { h } from "../core/dom.js?v=89"
-import { renderProperty, visibleColumns } from "../core/propertyRenderer.js?v=89"
-import { computeConsistencyIssues, isConflictCell } from "../core/consistency.js?v=89"
+import { h } from "../core/dom.js?v=101"
+import { renderProperty, visibleColumns } from "../core/propertyRenderer.js?v=101"
+import { computeConsistencyIssues, isConflictCell } from "../core/consistency.js?v=101"
 
 const DEFAULT_LIMIT = 1000
 
@@ -198,10 +198,14 @@ export function createListView(config) {
         const tr = h("tr", {})
 
         const thCheck = h("th", { class: "bo-list-check-col" })
+        // Reflect the current selection (ex. all rows checked via this header checkbox)
+        const visibleAll = sortedRows().slice(0, displayedLimit)
+        const allChecked = visibleAll.length > 0 && visibleAll.every((r, i) => selected.has(rowId(r, i)))
         thCheck.appendChild(h("input", {
             type: "checkbox",
             class: "form-check-input",
             "aria-label": t("checkAll", "Select all"),
+            ...(allChecked ? { checked: true } : {}),
             onChange: (e) => {
                 const visible = sortedRows().slice(0, displayedLimit)
                 if (e.target.checked) visible.forEach((r, i) => selected.add(rowId(r, i)))
@@ -562,8 +566,10 @@ export function createListView(config) {
         clearSelection() {
             selected = new Set()
             lastCheckedIndex = null
+            const cols = getVisibleCols()
+            renderHeader(cols) // also unchecks the header select-all checkbox
             renderBody()
-            renderFooter(getVisibleCols())
+            renderFooter(cols)
             notifySelection()
         },
         setActiveRow(id) {

@@ -13,14 +13,25 @@ const smtpActionV2 = async ({ req }, context, { smtp, testMail, logger }) =>
         fileRow.mime = req.file.mimetype
     }
 
+    let rows
     try {
-        for (const row of JSON.parse(form.rows)) {
+        rows = JSON.parse(form.rows)
+    }
+    catch (err) {
+        throw throwBadRequestError()
+    }
+
+    // Respond immediately, then send the mails sequentially in the background.
+    // Parallel sends trigger SMTP rate limiting (ex. Gmail 421 4.3.0); sequential
+    // background sends keep the HTTP request fast without hammering the provider.
+    const sendAll = async () => {
+        for (const row of rows) {
             logger && logger.debug(util.inspect({ row }))
             const data = {
                 type: "html",
                 to: (testMail) ? testMail : row.email,
                 subject: row.subject,
-                content: row.body.split("\n").join("<br>")
+                content: String(row.body || "").split("\n").join("<br>")
             }
             if (file) {
                 data.attachments = { filename: fileRow.name, content: fileRow.data }
@@ -28,11 +39,12 @@ const smtpActionV2 = async ({ req }, context, { smtp, testMail, logger }) =>
             await smtp.sendMail(data)
         }
     }
-    catch (err) {
-        throw throwBadRequestError()
-    }
+    sendAll().catch((err) => {
+        logger && logger.error(`[smtpActionV2] background send failed: ${err.message}`)
+        console.error("[smtpActionV2] background send failed:", err)
+    })
 
-    return JSON.stringify({ status: "ok"})
+    return JSON.stringify({ status: "ok", queued: rows.length })
 }
 
 module.exports = {
