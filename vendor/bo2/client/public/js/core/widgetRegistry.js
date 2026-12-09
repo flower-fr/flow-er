@@ -23,6 +23,11 @@ const WIDGET_BASE = {
     mesCours: "/mes-cours/cli/widgets/",
 }
 
+// built-in widgets shipped with bo2 itself ("bo2/<name>" -> local ES module)
+const BUILTIN_WIDGETS = {
+    "bo2/cardList": () => import("../components/cardListWidget.js?v=104"),
+}
+
 const cache = {}
 
 /**
@@ -41,6 +46,11 @@ export function registerWidget(name, factory) {
  */
 export async function loadWidget(name) {
     if (cache[name]) return cache[name]
+    if (BUILTIN_WIDGETS[name]) {
+        const mod_ = await BUILTIN_WIDGETS[name]()
+        cache[name] = mod_.default || mod_
+        return cache[name]
+    }
     const [mod, ...rest] = name.split("/")
     const base = WIDGET_BASE[mod]
     if (!base) throw new Error(`widgetRegistry: unknown module "${mod}"`)

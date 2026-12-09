@@ -12,9 +12,9 @@
  *   - Active row stays highlighted while the card is open
  */
 
-import { h } from "../core/dom.js?v=101"
-import { renderProperty, visibleColumns } from "../core/propertyRenderer.js?v=101"
-import { computeConsistencyIssues, isConflictCell } from "../core/consistency.js?v=101"
+import { h } from "../core/dom.js?v=104"
+import { renderProperty, visibleColumns } from "../core/propertyRenderer.js?v=104"
+import { computeConsistencyIssues, isConflictCell } from "../core/consistency.js?v=104"
 
 const DEFAULT_LIMIT = 1000
 

@@ -108,7 +108,7 @@ h1,h2,h5,h6 { margin: 0 0 .5rem; }
   border-radius: var(--radius); font-weight: 500; transition: all var(--fl-speed);
 }
 .nav-link:hover { color: var(--text); background: var(--row-hover); }
-.nav-link.active { color: var(--text); font-weight: 600; }
+.nav-link.active { font-weight: 700; } /* actif = accentué (gras), sans couleur */
 
 /* ---------- 6. Boutons ---------- */
 .btn {

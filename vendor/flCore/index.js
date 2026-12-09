@@ -75,7 +75,7 @@ const register = async ({ context, config, logger, app }) => {
     app.get(`${config.prefix}v1/:entity/:id`, execute(getAction, context, { sql, logger }))
 
     const executeSmtp = async (req, res) => {
-        const result = await smtpActionV2({ req }, context, { sql, smtp, testMail: config.smtp?.testMail, logger })
+        const result = await smtpActionV2({ req }, context, { sql, smtp, testMail: config.smtp?.testMail, jwtStudentSecret: config.jwtStudentSecret, jwtStudentExpirationTime: config.jwtStudentExpirationTime, logger })
         return res.status(200).send(result)
     }
     app.post(`${config.prefix}v1/smtp`, upload.single("attachment"), executeSmtp)

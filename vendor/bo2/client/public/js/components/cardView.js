@@ -10,10 +10,10 @@
  *   - Footer actions come from the config "actions"; widget "bo2/card" triggers onEdit
  */
 
-import { h, escapeHtml } from "../core/dom.js?v=101"
-import { renderProperty } from "../core/propertyRenderer.js?v=101"
-import { loadWidget } from "../core/widgetRegistry.js?v=101"
-import { openModal } from "./modal.js?v=101"
+import { h, escapeHtml } from "../core/dom.js?v=104"
+import { renderProperty } from "../core/propertyRenderer.js?v=104"
+import { loadWidget } from "../core/widgetRegistry.js?v=104"
+import { openModal } from "./modal.js?v=104"
 
 /**
  * Creates the card view.
@@ -56,6 +56,53 @@ export function createCardView(config) {
         ])
         container.appendChild(header)
 
+        // --- Tabs (optional): when the card config defines "tabs", a sub-menu at the
+        // top of the body switches between the detail (default) and tab widgets ---
+        const tabsCfg = cardModel.tabs
+        const hasTabs = tabsCfg && Object.keys(tabsCfg).length > 0
+        let bodyTarget = container
+        if (hasTabs) {
+            const tabBar = h("div", { class: "bo-card-tabs" })
+            const content = h("div", { class: "bo-card-tab-content" })
+            const detailPane = h("div", { class: "bo-card-tab-pane active" })
+            content.appendChild(detailPane)
+            container.appendChild(tabBar)
+            container.appendChild(content)
+            bodyTarget = detailPane
+
+            const activate = (btn, pane) => {
+                tabBar.querySelectorAll(".bo-card-tab").forEach((b) => b.classList.remove("active"))
+                btn.classList.add("active")
+                content.innerHTML = ""
+                content.appendChild(pane)
+            }
+            const detailBtn = h("button", { type: "button", class: "bo-card-tab active", textContent: titleLabel })
+            tabBar.appendChild(detailBtn)
+            detailBtn.addEventListener("click", () => activate(detailBtn, detailPane))
+
+            for (const [tabKey, tabCfg] of Object.entries(tabsCfg)) {
+                const btn = h("button", { type: "button", class: "bo-card-tab", textContent: tabCfg.label || tabKey })
+                tabBar.appendChild(btn)
+                btn.addEventListener("click", async () => {
+                    const pane = h("div", { class: "bo-card-tab-pane active" })
+                    activate(btn, pane)
+                    pane.appendChild(h("p", { class: "bo-cardlist-msg bo-cardlist-loading", textContent: t("loading", "Chargement…") }))
+                    try {
+                        const factory = await loadWidget(tabCfg.widget)
+                        // string param naming a row key is mapped to the row value (ex. period_id: "id")
+                        const resolvedParams = Object.fromEntries(Object.entries(tabCfg.params || {})
+                            .map(([k, v]) => [k, typeof v === "string" && currentRow && v in currentRow ? currentRow[v] : v]))
+                        const widget = factory({ row: currentRow, params: resolvedParams, t, h, properties: cardModel.properties || {} })
+                        pane.innerHTML = ""
+                        pane.appendChild(widget.el || widget.body)
+                    } catch (e) {
+                        pane.innerHTML = ""
+                        pane.appendChild(h("p", { class: "bo-cardlist-msg bo-cardlist-error", textContent: `${t("error", "Erreur")} : ${e.message}` }))
+                    }
+                })
+            }
+        }
+
         // --- Sections ---
         for (const section of layout) {
             const sectionEl = h("div", { class: "bo-card-section" })
@@ -79,7 +126,7 @@ export function createCardView(config) {
                 grid.appendChild(fieldEl)
             }
             sectionEl.appendChild(grid)
-            container.appendChild(sectionEl)
+            bodyTarget.appendChild(sectionEl)
         }
 
         // --- Footer: card actions (config "actions") + edit button (PRIMARY = opening/navigation) ---
@@ -131,7 +178,7 @@ export function createCardView(config) {
         )
         // Edit is now a configurable action (widget "bo2/card"); no hardcoded button
         const footer = h("div", { class: "bo-card-footer" }, actionBtns)
-        container.appendChild(footer)
+        bodyTarget.appendChild(footer)
     }
 
     render()

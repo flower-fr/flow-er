@@ -3,20 +3,20 @@
  * Registers routes, applies the auth guard, starts the router.
  */
 
-import { route, beforeEach, notFound, startRouter, navigate, getCurrentPath } from "./core/router.js?v=101"
-import { getState, restoreSession } from "./core/store.js?v=101"
-import { h } from "./core/dom.js?v=101"
+import { route, beforeEach, notFound, startRouter, navigate, getCurrentPath } from "./core/router.js?v=104"
+import { getState, restoreSession } from "./core/store.js?v=104"
+import { h } from "./core/dom.js?v=104"
 
-import { loginView } from "./views/login.js?v=101"
-import { dashboardView } from "./views/dashboard.js?v=101"
-import { usersView } from "./views/users.js?v=101"
-import { productsView } from "./views/products.js?v=101"
-import { ordersView } from "./views/orders.js?v=101"
-import { settingsView } from "./views/settings.js?v=101"
-import { renderBoPage, computeInitialWhere } from "./core/engine.js?v=101"
-import { listProperties } from "./core/propertyRenderer.js?v=101"
-import { layout } from "./components/layout.js?v=101"
-import { renderBoNavbar } from "./components/navbar.js?v=101"
+import { loginView } from "./views/login.js?v=104"
+import { dashboardView } from "./views/dashboard.js?v=104"
+import { usersView } from "./views/users.js?v=104"
+import { productsView } from "./views/products.js?v=104"
+import { ordersView } from "./views/orders.js?v=104"
+import { settingsView } from "./views/settings.js?v=104"
+import { renderBoPage, computeInitialWhere } from "./core/engine.js?v=104"
+import { listProperties } from "./core/propertyRenderer.js?v=104"
+import { layout } from "./components/layout.js?v=104"
+import { renderBoNavbar } from "./components/navbar.js?v=104"
 
 // Demo route: renders a viewModel-driven page from doc/example-viewModel-*/
 async function demoViewModelView(params) {

@@ -376,6 +376,50 @@
   padding-top: .75rem;
   border-top: 1px solid var(--border);
 }
+/* Card sub-menu (config "tabs"): detail tab + one tab per configured widget */
+.bo-card-tabs {
+  display: flex;
+  gap: .25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+.bo-card-tab {
+  border: none;
+  background: none;
+  padding: .5rem .9rem;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.bo-card-tab:hover { color: var(--text); }
+.bo-card-tab.active {
+  font-weight: 700; /* actif = accentué (gras), sans couleur */
+  border-bottom-color: var(--text-dim);
+}
+.bo-card-tab-pane { display: none; }
+.bo-card-tab-pane.active { display: block; }
+/* bo2/cardList widget (card tab) */
+.bo-cardlist-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+}
+.bo-cardlist-table th, .bo-cardlist-table td {
+  padding: .45rem .6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.bo-cardlist-table th {
+  font-size: .75rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--text-dim);
+}
+.bo-cardlist-msg { color: var(--text-dim); font-size: .88rem; }
+.bo-cardlist-error { color: var(--danger, #c02626); }
 @media (max-width: 480px) {
   .bo-card-grid {
     grid-template-columns: 1fr;
@@ -1108,7 +1152,7 @@
 
 /* navbar applications switcher (right side, before the user menu) */
 .bo-apps-btn { gap: .3rem; font-size: .875rem; white-space: nowrap; } /* label on one line */
-.bo-apps-menu .bo-profile-item.active { font-weight: 600; color: var(--fl-primary); }
+.bo-apps-menu .bo-profile-item.active { font-weight: 700; } /* actif = accentué (gras), sans couleur */
 
 /* ---------- calendar view (params.calendarView) ---------- */
 .bo-view-switch { margin-bottom: .75rem; }

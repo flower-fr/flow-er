@@ -9,8 +9,8 @@
  *   DANGER (red)    -> irreversible actions (with confirmation)
  */
 
-import { h, escapeHtml } from "./dom.js?v=101"
-import { createDateFramePicker } from "../components/dateFramePicker.js?v=101"
+import { h, escapeHtml } from "./dom.js?v=104"
+import { createDateFramePicker } from "../components/dateFramePicker.js?v=104"
 
 /**
  * Formats a date value as DD/MM/YYYY.

@@ -2,13 +2,13 @@
  * Products view — catalog CRUD, FL-UI styles.
  */
 
-import { h, escapeHtml, formatPrice } from "../core/dom.js?v=101"
-import { layout } from "../components/layout.js?v=101"
-import { createDataTable } from "../components/dataTable.js?v=101"
-import { openModal, confirmDialog } from "../components/modal.js?v=101"
-import { createForm } from "../components/form.js?v=101"
-import { toast } from "../components/toast.js?v=101"
-import { mockApi } from "../services/mockData.js?v=101"
+import { h, escapeHtml, formatPrice } from "../core/dom.js?v=104"
+import { layout } from "../components/layout.js?v=104"
+import { createDataTable } from "../components/dataTable.js?v=104"
+import { openModal, confirmDialog } from "../components/modal.js?v=104"
+import { createForm } from "../components/form.js?v=104"
+import { toast } from "../components/toast.js?v=104"
+import { mockApi } from "../services/mockData.js?v=104"
 
 const CATEGORY_OPTIONS = [
     { value: "Peripherals", label: "Peripherals" },

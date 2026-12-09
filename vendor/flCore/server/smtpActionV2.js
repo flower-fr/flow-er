@@ -1,7 +1,8 @@
 const { throwBadRequestError } = require("../../../core/api-utils")
+const { createToken } = require("../../../core/tools/security")
 const util = require("util")
 
-const smtpActionV2 = async ({ req }, context, { smtp, testMail, logger }) =>
+const smtpActionV2 = async ({ req }, context, { smtp, testMail, jwtStudentSecret, jwtStudentExpirationTime, logger }) =>
 {
     const form = req.body
 
@@ -27,11 +28,20 @@ const smtpActionV2 = async ({ req }, context, { smtp, testMail, logger }) =>
     const sendAll = async () => {
         for (const row of rows) {
             logger && logger.debug(util.inspect({ row }))
+            // {jwt:email} placeholder (ex. signature links): replaced server-side by a
+            // signed student token carrying the recipient email, so the link works
+            // without an existing session.
+            const signToken = (jwtStudentSecret && row.email)
+                ? createToken({ email: row.email }, jwtStudentSecret, jwtStudentExpirationTime)
+                : null
+            const fill = (text) => (signToken && typeof text === "string")
+                ? text.split("{jwt:email}").join(signToken)
+                : text
             const data = {
                 type: "html",
                 to: (testMail) ? testMail : row.email,
-                subject: row.subject,
-                content: String(row.body || "").split("\n").join("<br>")
+                subject: fill(row.subject),
+                content: String(fill(row.body) || "").split("\n").join("<br>")
             }
             if (file) {
                 data.attachments = { filename: fileRow.name, content: fileRow.data }

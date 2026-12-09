@@ -14,7 +14,7 @@
  *   (legacy keys "Change password" / "Light vs dark mode" / "Log out" still supported)
  */
 
-import { h, escapeHtml } from "../core/dom.js?v=101"
+import { h, escapeHtml } from "../core/dom.js?v=104"
 
 /**
  * Fetches the navbar config and renders the navbar element.
