@@ -3,9 +3,9 @@
  * error handling and JSON. Points to a real API or a mock.
  */
 
-import { getState, logout } from "./store.js?v=104"
-import { navigate } from "./router.js?v=104"
-import { toast } from "../components/toast.js?v=104"
+import { getState, logout } from "./store.js?v=105"
+import { navigate } from "./router.js?v=105"
+import { toast } from "../components/toast.js?v=105"
 
 const API_BASE = "/api" // Adapt to the backend
 

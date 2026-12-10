@@ -10,10 +10,10 @@
  *   - Footer actions come from the config "actions"; widget "bo2/card" triggers onEdit
  */
 
-import { h, escapeHtml } from "../core/dom.js?v=104"
-import { renderProperty } from "../core/propertyRenderer.js?v=104"
-import { loadWidget } from "../core/widgetRegistry.js?v=104"
-import { openModal } from "./modal.js?v=104"
+import { h, escapeHtml } from "../core/dom.js?v=105"
+import { renderProperty } from "../core/propertyRenderer.js?v=105"
+import { loadWidget } from "../core/widgetRegistry.js?v=105"
+import { openModal } from "./modal.js?v=105"
 
 /**
  * Creates the card view.

@@ -27,6 +27,8 @@ const createSqlClient = async ({ config, logger, dbName }) =>
         database : (dbName) ? dbName : config.database,
         dateStrings: true
     })
+    /* Échec rapide sur les verrous : à faire UNE fois côté MySQL (s'applique aux nouvelles connexions) :
+       SET GLOBAL innodb_lock_wait_timeout = 5;  (évite les attentes de 50 s → 502 côté proxy) */
     const closure = {
         db,
         connection: db

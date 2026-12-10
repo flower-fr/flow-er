@@ -25,7 +25,7 @@ const WIDGET_BASE = {
 
 // built-in widgets shipped with bo2 itself ("bo2/<name>" -> local ES module)
 const BUILTIN_WIDGETS = {
-    "bo2/cardList": () => import("../components/cardListWidget.js?v=104"),
+    "bo2/cardList": () => import("../components/cardListWidget.js?v=105"),
 }
 
 const cache = {}

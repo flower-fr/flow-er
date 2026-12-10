@@ -9,8 +9,8 @@
  *   DANGER (red)    -> irreversible actions (with confirmation)
  */
 
-import { h, escapeHtml } from "./dom.js?v=104"
-import { createDateFramePicker } from "../components/dateFramePicker.js?v=104"
+import { h, escapeHtml } from "./dom.js?v=105"
+import { createDateFramePicker } from "../components/dateFramePicker.js?v=105"
 
 /**
  * Formats a date value as DD/MM/YYYY.
@@ -141,8 +141,18 @@ function renderListCell(key, def, value, row = {}) {
         }
         return escapeHtml(modalityLabel(def, value))
     }
-    case "link":
+    case "link": {
+        // Computed link: href from def.value with %s placeholders replaced by the
+        // row values named in def.params (ex. params: ["evaluation_id", "subscription_id"])
+        if (def.value) {
+            let href = def.value
+            const params = Array.isArray(def.params) ? def.params : []
+            for (const p of params) href = href.replace("%s", escapeHtml(String(row[p] != null ? row[p] : "")))
+            const label = def.linkLabel || def.label || "Lien"
+            return `<a href="${href}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`
+        }
         return value ? `<a href="${escapeHtml(value)}">${escapeHtml(value)}</a>` : ""
+    }
     default:
         return escapeHtml(value ?? "")
     }

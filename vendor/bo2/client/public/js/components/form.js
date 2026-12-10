@@ -2,7 +2,7 @@
  * Form component — adapted to FL-UI classes (form-outline, form-control, form-label).
  */
 
-import { h, escapeHtml } from "../core/dom.js?v=104"
+import { h, escapeHtml } from "../core/dom.js?v=105"
 
 /**
  * Creates a form with FL-UI styles (material "filled" fields).

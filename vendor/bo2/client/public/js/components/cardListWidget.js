@@ -10,8 +10,8 @@
  *     where from query.where (same row-key resolution), order/limit from query
  */
 
-import { h, escapeHtml } from "../core/dom.js?v=104"
-import { renderProperty } from "../core/propertyRenderer.js?v=104"
+import { h, escapeHtml } from "../core/dom.js?v=105"
+import { renderProperty } from "../core/propertyRenderer.js?v=105"
 
 export default function createCardList({ row = {}, params = {}, t = (k, f) => f || k } = {}) {
     // A string param naming a row key maps to the row value (ex. "id" -> row.id)
@@ -80,7 +80,12 @@ export default function createCardList({ row = {}, params = {}, t = (k, f) => f 
             const layout = model.layout || {}
             const properties = model.properties || {}
             const keys = Object.keys(layout).length ? Object.keys(layout) : Object.keys(properties)
-            const cols = [...new Set(["id", ...keys])].join(",")
+            // computed link columns (type "link") are not fetched from the API
+            const colKeys = keys.filter((k) => {
+                const def = { ...(properties[k] || {}), ...(layout[k] || {}) }
+                return def.type !== "link"
+            })
+            const cols = [...new Set(["id", ...colKeys])].join(",")
             const limit = query.limit || 200
             const order = query.order
                 ? Object.entries(query.order).map(([k, d]) => (d === "desc" || d === "DESC" ? `-${k}` : k)).join(",")
