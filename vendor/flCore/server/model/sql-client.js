@@ -51,9 +51,11 @@ const beginTransaction = ({ logger, closure }) => async () =>
     logger && logger.debug("Transaction initiated")
 }
 
-const commit = ({ logger, closure }) => async () => 
+const commit = ({ logger, closure }) => async () =>
 {
     await closure.connection.commit()
+    /* rend la connexion au pool : sinon chaque transaction fuit une connexion et le pool se vide */
+    if (closure.connection !== closure.db) { closure.connection.release(); closure.connection = closure.db }
     logger && logger.debug("Transaction committed")
 }
 
@@ -91,9 +93,11 @@ const releaseConnection = ({ logger, closure }) => async () =>
     logger && logger.debug("Connection released")
 }
     
-const rollback = ({ logger, closure }) => async () => 
+const rollback = ({ logger, closure }) => async () =>
 {
     await closure.connection.rollback()
+    /* rend la connexion au pool même en cas d'erreur */
+    if (closure.connection !== closure.db) { closure.connection.release(); closure.connection = closure.db }
     logger && logger.debug("Transaction rolled back")
 }
 
