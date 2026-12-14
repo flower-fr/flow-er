@@ -4,6 +4,8 @@
  * Port of bo V1 client/utils/exportXlsx.js (ExcelJS loaded lazily from /js).
  */
 
+import { linkedNames } from "./propertyRenderer.js?v=110"
+
 const HEADER_FILL_COLOR = "387D3D"
 const XLSX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -22,12 +24,22 @@ export async function exportXlsx(fileName, config, rows) {
         header: def.header || def.label || key,
         key,
         width: 20,
+        // link columns: several values in one cell with a line break
+        style: (def.linkEntity && def.rows) ? { alignment: { wrapText: true, vertical: "top" } } : undefined,
     }))
 
     for (const row of rows) {
         const values = {}
         for (const [key, def] of propertyEntries) {
-            values[key] = Object.hasOwn(def, "value") ? def.value : row[def.property || key]
+            if (def.linkEntity && def.rows) {
+                // same resolution as bo2/list: linked names, [ ] stripped, joined by \n
+                values[key] = linkedNames(def, row)
+                    .map((n) => String(n).replace(/^\[/, "").replace(/\]$/, ""))
+                    .filter(Boolean)
+                    .join("\n")
+            } else {
+                values[key] = Object.hasOwn(def, "value") ? def.value : row[def.property || key]
+            }
         }
         worksheet.addRow(values)
     }

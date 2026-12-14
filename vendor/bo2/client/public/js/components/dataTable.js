@@ -2,7 +2,7 @@
  * DataTable component — adapted to FL-UI classes (.table, .btn...).
  */
 
-import { h, escapeHtml } from "../core/dom.js?v=105"
+import { h, escapeHtml } from "../core/dom.js?v=110"
 
 /**
  * Creates an FL-UI data table.

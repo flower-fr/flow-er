@@ -10,8 +10,8 @@
  *     where from query.where (same row-key resolution), order/limit from query
  */
 
-import { h, escapeHtml } from "../core/dom.js?v=105"
-import { renderProperty } from "../core/propertyRenderer.js?v=105"
+import { h, escapeHtml } from "../core/dom.js?v=110"
+import { renderProperty } from "../core/propertyRenderer.js?v=110"
 
 export default function createCardList({ row = {}, params = {}, t = (k, f) => f || k } = {}) {
     // A string param naming a row key maps to the row value (ex. "id" -> row.id)
@@ -69,6 +69,9 @@ export default function createCardList({ row = {}, params = {}, t = (k, f) => f 
         }
         showMessage(t("loading", "Chargement…"), "bo-cardlist-loading")
         try {
+            // The cardList config is served by the list entity itself
+            // (ex. /bo/cardList/cours_evaluation_subscription): bo/action natively
+            // expands its properties/acl from that entity
             const cfgRes = await fetch(`/bo/cardList/${entity}?view=default`, { credentials: "include" })
             if (!cfgRes.ok) throw new Error(`HTTP ${cfgRes.status}`)
             const model = await cfgRes.json()
@@ -80,12 +83,18 @@ export default function createCardList({ row = {}, params = {}, t = (k, f) => f 
             const layout = model.layout || {}
             const properties = model.properties || {}
             const keys = Object.keys(layout).length ? Object.keys(layout) : Object.keys(properties)
-            // computed link columns (type "link") are not fetched from the API
+            // computed link columns (type "link") are not displayed, but the row keys
+            // named in their params (ex. evaluation_id, subscription_id) must be fetched
+            const linkParamKeys = []
             const colKeys = keys.filter((k) => {
                 const def = { ...(properties[k] || {}), ...(layout[k] || {}) }
-                return def.type !== "link"
+                if (def.type === "link") {
+                    if (Array.isArray(def.params)) linkParamKeys.push(...def.params)
+                    return false
+                }
+                return true
             })
-            const cols = [...new Set(["id", ...colKeys])].join(",")
+            const cols = [...new Set(["id", ...colKeys, ...linkParamKeys])].join(",")
             const limit = query.limit || 200
             const order = query.order
                 ? Object.entries(query.order).map(([k, d]) => (d === "desc" || d === "DESC" ? `-${k}` : k)).join(",")

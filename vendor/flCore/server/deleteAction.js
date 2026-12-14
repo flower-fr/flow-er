@@ -19,7 +19,7 @@ const deleteAction = async ({ req }, context, { sql, logger }) => {
             pairs[id] = "deleted"
         }
         else {
-            for (const row of req.body) {
+            for (const row of req.body.rows) {
                 pairs[row.id] = "deleted"
             }
         }

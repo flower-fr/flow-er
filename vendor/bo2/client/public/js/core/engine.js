@@ -14,14 +14,14 @@
  * ACL: actions are hidden if the user role is not allowed.
  */
 
-import { h, escapeHtml } from "./dom.js?v=105"
-import { createListView } from "../components/listView.js?v=105"
-import { createCalendarView } from "../components/calendarView.js?v=105"
-import { createCardView } from "../components/cardView.js?v=105"
-import { openFormView } from "../components/formView.js?v=105"
-import { renderProperty, initWidgets, listProperties } from "./propertyRenderer.js?v=105"
-import { createT, mergeTranslations } from "./i18n.js?v=105"
-import { toast } from "../components/toast.js?v=105"
+import { h, escapeHtml } from "./dom.js?v=110"
+import { createListView } from "../components/listView.js?v=110"
+import { createCalendarView } from "../components/calendarView.js?v=110"
+import { createCardView } from "../components/cardView.js?v=110"
+import { openFormView } from "../components/formView.js?v=110"
+import { renderProperty, initWidgets, listProperties } from "./propertyRenderer.js?v=110"
+import { createT, mergeTranslations } from "./i18n.js?v=110"
+import { toast } from "../components/toast.js?v=110"
 
 /**
  * Checks if a role is allowed for a given action per the acl viewModel.
@@ -58,7 +58,7 @@ async function runGlobalExport(action, entity, getWhere) {
     const rawToken = (fparams.params && fparams.params[0]) || ""
     const token = rawToken === "today" ? new Date().toISOString().split("T")[0] : rawToken
     const fileName = (fparams.template || "export.xlsx").replace("%s", token)
-    const { exportXlsx } = await import("./exportXlsx.js?v=105")
+    const { exportXlsx } = await import("./exportXlsx.js?v=110")
     await exportXlsx(fileName, config, rows)
 }
 
@@ -68,7 +68,7 @@ async function runGlobalExport(action, entity, getWhere) {
  */
 async function runGlobalImport(action, entity, file, onRefresh) {
     if (!file) return
-    const { importXlsx } = await import("./exportXlsx.js?v=105")
+    const { importXlsx } = await import("./exportXlsx.js?v=110")
     const rows = await importXlsx(file)
     if (!rows.length) return
     await fetch(`/core/v1/${entity}`, {
@@ -675,7 +675,11 @@ export function renderBoPage(viewModel, options = {}) {
                     method: post.method || "POST",
                     credentials: "include",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(rows),
+                    // rows + autres clés du body (ex. link pour securedForm)
+                    body: JSON.stringify({
+                        rows,
+                        ...Object.fromEntries(Object.entries(post.body || {}).filter(([k]) => k !== "rows" && k !== "file")),
+                    }),
                 })
             }
             if (!res.ok) throw new Error(`${post.method} ${url} -> ${res.status}`)

@@ -5,6 +5,7 @@ const { executeService } = require("../../core/api-utils")
 const { createSqlClient } = require("../flCore/server/model/sql-client")
 
 const action = require("./server/action")
+const securedForm = require("./server/securedForm")
 const indexAction = require("./server")
 const navbarAction = require("./server/navbar")
 const rulesAction = require("./server/rules")
@@ -29,6 +30,7 @@ const register = async ({ context, config, logger, app }) => {
     app.get(`${config.prefix}navbar/:application/:tab`, execute(navbarAction, { context, logger }))
     app.get(`${config.prefix}rules/:application`, execute(rulesAction, { context, logger }))
     app.get(`${config.prefix}:action/:entity`, execute(action, { context, sql, logger }))
+    app.post(`${config.prefix}securedForm`, execute(securedForm, { context, logger }))
 
     // fallback : send 404
     app.use(`${config.prefix}/`, notFoundMiddleware)

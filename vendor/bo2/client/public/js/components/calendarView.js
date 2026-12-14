@@ -11,8 +11,8 @@
  * light/dark follow the global [data-mode] automatically.
  */
 
-import { h } from "../core/dom.js?v=105"
-import { linkedNames } from "../core/propertyRenderer.js?v=105"
+import { h } from "../core/dom.js?v=110"
+import { linkedNames } from "../core/propertyRenderer.js?v=110"
 
 const H_START = 8 // first displayed hour
 const H_END = 19 // last displayed hour (exclusive)
