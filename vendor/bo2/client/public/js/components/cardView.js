@@ -11,8 +11,8 @@
  */
 
 import { h, escapeHtml } from "../core/dom.js?v=110"
-import { renderProperty } from "../core/propertyRenderer.js?v=110"
-import { loadWidget } from "../core/widgetRegistry.js?v=110"
+import { renderProperty } from "../core/propertyRenderer.js?v=112"
+import { loadWidget } from "../core/widgetRegistry.js?v=113"
 import { openModal } from "./modal.js?v=110"
 
 /**

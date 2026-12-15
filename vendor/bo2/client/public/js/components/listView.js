@@ -13,7 +13,7 @@
  */
 
 import { h } from "../core/dom.js?v=110"
-import { renderProperty, visibleColumns } from "../core/propertyRenderer.js?v=110"
+import { renderProperty, visibleColumns } from "../core/propertyRenderer.js?v=112"
 import { computeConsistencyIssues, isConflictCell } from "../core/consistency.js?v=110"
 
 const DEFAULT_LIMIT = 1000

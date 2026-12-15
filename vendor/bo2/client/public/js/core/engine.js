@@ -16,10 +16,11 @@
 
 import { h, escapeHtml } from "./dom.js?v=110"
 import { createListView } from "../components/listView.js?v=110"
-import { createCalendarView } from "../components/calendarView.js?v=110"
+import { createCalendarView } from "../components/calendarView.js?v=114"
+import { openMailModal } from "../components/mailComposer.js?v=1"
 import { createCardView } from "../components/cardView.js?v=110"
-import { openFormView } from "../components/formView.js?v=110"
-import { renderProperty, initWidgets, listProperties } from "./propertyRenderer.js?v=110"
+import { openFormView } from "../components/formView.js?v=111"
+import { renderProperty, initWidgets, listProperties } from "./propertyRenderer.js?v=112"
 import { createT, mergeTranslations } from "./i18n.js?v=110"
 import { toast } from "../components/toast.js?v=110"
 
@@ -165,6 +166,13 @@ function collectSearchValues(panel, mergedProps) {
             if (host._dateFrame.dayOfWeekProperty && host._dateFrame.days && host._dateFrame.days.length) {
                 values[host._dateFrame.dayOfWeekProperty] = host._dateFrame.days
             }
+            continue
+        }
+        // duration field displayed as hh:mm (input type=time): converted back to minutes
+        const def = mergedProps[key] || {}
+        if (def.type === "duration") {
+            const m = /^(\d{1,2}):(\d{2})/.exec(host.value || "")
+            values[key] = m ? Number(m[1]) * 60 + Number(m[2]) : (host.value || "")
             continue
         }
         values[key] = host.value !== undefined ? host.value : ""
@@ -714,6 +722,23 @@ export function renderBoPage(viewModel, options = {}) {
             const label = post.label || key
             const cls = post.class === "danger" ? "btn-danger" : "btn-warning"
 
+            // Rich mail action (tab.mail: true): modal composer for all selected rows
+            if (tab.mail) {
+                const btn = h("button", {
+                    class: `btn ${cls} btn-sm`,
+                    textContent: `${label} (${selectedIds.length})`,
+                    onClick: () => {
+                        const rows = selectedIds
+                            .map((id) => currentRows.find((r) => String(r.id) === String(id)) || { id })
+                            .map((r) => ({ id: r.id, email: r.email, n_first: r.n_first, n_last: r.n_last }))
+                        openMailModal({ t, rows, title: `${label} (${selectedIds.length})` })
+                    },
+                })
+                tabButtons.push(btn)
+                block.appendChild(btn)
+                continue
+            }
+
             if (tab.form && tab.form.length) {
                 // Grouped update: a mini form with the tab fields, then one row per selected id
                 const formEl = h("div", { class: "bo-group-form", style: "width:100%;" })
@@ -913,6 +938,7 @@ export function renderBoPage(viewModel, options = {}) {
             t,
             onOpenCard: (row) => showCard(row),
             properties: listProperties(listModel),
+            calendarView: listModel.params.calendarView,
             // calendar prev/next/today/date: sync the add-panel search date, then refresh list + calendar
             onNavigate: (d) => {
                 const panel = rightPanel.querySelector(".bo-add-panel")

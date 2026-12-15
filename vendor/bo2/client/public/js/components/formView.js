@@ -11,7 +11,7 @@
  */
 
 import { h } from "../core/dom.js?v=110"
-import { renderProperty, initWidgets, setFieldError, clearFieldError, linkedIds } from "../core/propertyRenderer.js?v=110"
+import { renderProperty, initWidgets, setFieldError, clearFieldError, linkedIds } from "../core/propertyRenderer.js?v=112"
 import { openModal } from "./modal.js?v=110"
 
 /**
@@ -37,6 +37,13 @@ function collectValues(properties, formEl) {
         if (def.type === "time") {
             const host = formEl.querySelector(`#field-${key}`)
             values[key] = host && host._flTimepicker ? host._flTimepicker.value : (host ? host.getAttribute("data-value") : "")
+            continue
+        }
+        if (def.type === "duration") {
+            // Field displayed as hh:mm (input type=time): converted back to minutes
+            const host = formEl.querySelector(`#field-${key}`)
+            const m = host && /^(\d{1,2}):(\d{2})/.exec(host.value || "")
+            values[key] = m ? Number(m[1]) * 60 + Number(m[2]) : ""
             continue
         }
         if (def.type === "vector" || def.type === "autocomplete") {

@@ -50,6 +50,13 @@ function formatDuration(value) {
     return `${m}mn`
 }
 
+/** Minutes -> "hh:mm" for the duration form field (empty value defaults to 00:00). */
+function hhMmOf(value) {
+    const m = Number(value)
+    const n = isNaN(m) || m < 0 ? 0 : m
+    return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`
+}
+
 /**
  * Resolves a select/vector value to its label using modalities.
  */
@@ -379,8 +386,8 @@ function renderFormField(key, def, value, t = null, opts = {}) {
         input = h("div", { id, "data-fl-timepicker": "", "data-value": formatTimeValue(value) })
         break
     case "duration":
-        // Duration in minutes, 5-minute step as in the exam form
-        input = h("input", { type: "number", class: "form-control", id, name: key, min: "0", step: String(def.step || 5), placeholder: " ", value: value ?? "" })
+        // Duration stored in minutes, displayed as hh:mm; 15-minute step; default 0 mn (00:00) when empty
+        input = h("input", { type: "time", class: "form-control", id, name: key, step: "900", value: hhMmOf(value) })
         break
     case "textarea":
         input = h("textarea", { class: "form-control", id, name: key, rows: "4", placeholder: " ", textContent: value ?? "" })
@@ -394,6 +401,19 @@ function renderFormField(key, def, value, t = null, opts = {}) {
         ])
     default:
         input = h("input", { type: "text", class: "form-control", id, name: key, placeholder: " ", value: value ?? "" })
+    }
+
+    // Config-driven disabled (ex. program_name in the cours_period form layout):
+    // grayed and non-editable, value still collected on submit
+    if (def.disabled) {
+        if (input.tagName === "INPUT" || input.tagName === "SELECT" || input.tagName === "TEXTAREA") {
+            input.disabled = true
+        } else {
+            // widget host (datepicker, timepicker, multiselect, autocomplete): block interaction
+            input.classList.add("bo-field-disabled")
+            input.style.pointerEvents = "none"
+            input.style.opacity = "0.6"
+        }
     }
 
     // Email/phone format validation on blur

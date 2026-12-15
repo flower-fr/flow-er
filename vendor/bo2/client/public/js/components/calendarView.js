@@ -12,7 +12,7 @@
  */
 
 import { h } from "../core/dom.js?v=110"
-import { linkedNames } from "../core/propertyRenderer.js?v=110"
+import { linkedNames } from "../core/propertyRenderer.js?v=112"
 
 const H_START = 8 // first displayed hour
 const H_END = 19 // last displayed hour (exclusive)
@@ -50,7 +50,22 @@ function fmtH(min) {
  * @param {Function} [config.onNavigate] - Called with the new reference Date on prev/next/today/date change
  * @returns {{ el: HTMLElement, navEl: HTMLElement, setRows: (rows: Array) => void }}
  */
-export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}, properties = {}, onNavigate = null } = {}) {
+export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}, properties = {}, onNavigate = null, calendarView: calParam = true } = {}) {
+    // params.calendarView: boolean (legacy) or display params object, ex.
+    // { colors: { property: "level", mapping: { 1: "#2f9e44", ... } } } }
+    const calCfg = (calParam && typeof calParam === "object") ? calParam : {}
+    const colorsCfg = calCfg.colors || null
+    // Dynamic slot color from a mapping on a row property (ex. level); null -> legacy theme classes
+    const colorOf = (row) => {
+        if (!colorsCfg || !colorsCfg.property || !colorsCfg.mapping) return null
+        return colorsCfg.mapping[String(row[colorsCfg.property])] || null
+    }
+    // Legend label for a mapping key: modality label of the color property when available
+    const colorLabel = (key) => {
+        const p = colorsCfg && colorsCfg.property ? properties[colorsCfg.property] : null
+        const mod = p && p.modalities && p.modalities[String(key)]
+        return (mod && mod.label) || String(key)
+    }
     let rows = []
     let calDate = new Date()
     // day (true) vs week (false) view, persisted
@@ -140,13 +155,21 @@ export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}
         // groups / rooms via linkEntity config (cours_period_group / cours_period_room)
         const groups = linkedNames(properties.group_id, row).map(cleanGroup).filter(Boolean).join(", ")
             || cleanGroup(row.group_name || row.group_id || "")
+        // Slot name = program_name + level + name (sub-group denomination, ex. A vs B)
+        const levelDef = properties.level || {}
+        const levelLabel = (levelDef.modalities && levelDef.modalities[String(row.level)] && levelDef.modalities[String(row.level)].label)
+            || (row.level != null && row.level !== "" ? String(row.level) : "")
+        const label = [row.program_name, levelLabel, row.name].filter(Boolean).join(" ")
         return {
             row,
             dateStr,
             minutes: tm ? Number(tm[1]) * 60 + Number(tm[2]) : 0,
             duree: Number(row.duration) || 0,
-            // slot color driven by the GROUP name (not the program name)
-            theme: themeOf("", groups || row.program_name),
+            label,
+            // slot color: dynamic mapping (ex. level) when configured, else theme from the program name
+            color: colorOf(row),
+            colorKey: (colorsCfg && colorsCfg.property != null) ? String(row[colorsCfg.property]) : null,
+            theme: themeOf(row.program_name || ""),
             groups,
             room: linkedNames(properties.room_id, row).join(", ") || String(row.room_name || row.room || ""),
         }
@@ -237,15 +260,16 @@ export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}
             const nLanes = laneEnds.length
             for (const s of slots) {
                 const slot = h("div", {
-                    class: `bo-cal-slot t-${s.theme}`,
-                    style: `top:${(s.minutes - H_START * 60) * PX_PAR_MIN}px;height:${Math.max(s.duree * PX_PAR_MIN - 4, 14)}px;left:calc(${(s.lane / nLanes) * 100}% + 3px);width:calc(${100 / nLanes}% - 6px);`,
-                    title: [s.row.module_name, s.row.type, s.row.teacher_name, s.groups, s.room].filter(Boolean).join(" · "),
+                    class: `bo-cal-slot${s.color ? "" : ` t-${s.theme}`}`,
+                    style: `top:${(s.minutes - H_START * 60) * PX_PAR_MIN}px;height:${Math.max(s.duree * PX_PAR_MIN - 4, 14)}px;left:calc(${(s.lane / nLanes) * 100}% + 3px);width:calc(${100 / nLanes}% - 6px);` +
+                        (s.color ? `--slot-accent:${s.color};background:color-mix(in srgb, ${s.color} 12%, var(--surface));border-color:color-mix(in srgb, ${s.color} 45%, var(--border));` : ""),
+                    title: [s.row.module_name, s.row.type, s.row.teacher_name, s.label || s.groups, s.room].filter(Boolean).join(" · "),
                 }, [
                     h("span", { class: "m", textContent: `${fmtH(s.minutes)}–${fmtH(s.minutes + s.duree)}` }),
                     s.row.module_name ? h("span", { class: "mo", textContent: s.row.module_name }) : null,
                     s.row.type ? h("span", { class: "ty", textContent: s.row.type }) : null,
                     s.row.teacher_name ? h("span", { class: "fo", textContent: s.row.teacher_name }) : null,
-                    s.groups ? h("span", { class: "g", textContent: s.groups }) : null,
+                    (s.label || s.groups) ? h("span", { class: "g", textContent: s.label || s.groups }) : null,
                     s.room ? h("span", { class: "sa", textContent: s.room }) : null,
                 ].filter(Boolean))
                 if (s.row.video_link) {
@@ -261,19 +285,30 @@ export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}
             gridEl.appendChild(col)
         }
 
-        // legend of the themes present in the current view
+        // legend of the colors/themes present in the current view
         const presents = {}
         for (const d of days) {
-            for (const s of parIso[isoOf(d)] || []) presents[s.theme] = true
+            for (const s of parIso[isoOf(d)] || []) presents[(colorsCfg && s.colorKey) || s.theme] = true
         }
         legendEl.innerHTML = ""
         if (total) {
-            for (const [k, label] of Object.entries(LEGENDE)) {
-                if (!presents[k]) continue
-                legendEl.appendChild(h("span", { class: "chip" }, [
-                    h("span", { class: `sw t-${k}` }),
-                    document.createTextNode(label),
-                ]))
+            if (colorsCfg && colorsCfg.mapping) {
+                // dynamic legend from the mapping (labels from the color property modalities)
+                for (const [k, hex] of Object.entries(colorsCfg.mapping)) {
+                    if (!presents[k]) continue
+                    legendEl.appendChild(h("span", { class: "chip" }, [
+                        h("span", { class: "sw", style: `background:${hex};` }),
+                        document.createTextNode(colorLabel(k)),
+                    ]))
+                }
+            } else {
+                for (const [k, label] of Object.entries(LEGENDE)) {
+                    if (!presents[k]) continue
+                    legendEl.appendChild(h("span", { class: "chip" }, [
+                        h("span", { class: `sw t-${k}` }),
+                        document.createTextNode(label),
+                    ]))
+                }
             }
         } else {
             legendEl.appendChild(h("p", { class: "bo-cal-empty", textContent: vueJour ? t("noSlotToday", "Aucun créneau ce jour.") : t("noSlotWeek", "Aucun créneau cette semaine.") }))

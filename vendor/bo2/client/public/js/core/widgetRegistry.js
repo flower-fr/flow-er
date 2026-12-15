@@ -26,6 +26,7 @@ const WIDGET_BASE = {
 // built-in widgets shipped with bo2 itself ("bo2/<name>" -> local ES module)
 const BUILTIN_WIDGETS = {
     "bo2/cardList": () => import("../components/cardListWidget.js?v=110"),
+    "bo2/mail": () => import("../components/mailComposer.js?v=1"),
 }
 
 const cache = {}
@@ -54,7 +55,7 @@ export async function loadWidget(name) {
     const [mod, ...rest] = name.split("/")
     const base = WIDGET_BASE[mod]
     if (!base) throw new Error(`widgetRegistry: unknown module "${mod}"`)
-    const url = `${base}${rest.join("/")}.js?v=3` // cache-bust: module static does not send no-store
+    const url = `${base}${rest.join("/")}.js?v=5` // cache-bust: module static does not send no-store
     const mod_ = await import(/* @vite-ignore */ url)
     cache[name] = mod_.default || mod_
     return cache[name]
