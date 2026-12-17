@@ -11,7 +11,7 @@
  */
 
 import { h } from "../core/dom.js?v=110"
-import { renderProperty, initWidgets, setFieldError, clearFieldError, linkedIds } from "../core/propertyRenderer.js?v=112"
+import { renderProperty, initWidgets, setFieldError, clearFieldError, linkedIds } from "../core/propertyRenderer.js?v=115"
 import { openModal } from "./modal.js?v=110"
 
 /**
@@ -34,16 +34,17 @@ function collectValues(properties, formEl) {
             values[key] = host && host._flDatepicker ? host._flDatepicker.value : (host ? host.getAttribute("data-value") : "")
             continue
         }
+        if (def.type === "duration") {
+            // widget timepicker partagé : hh:mm -> minutes ; vide -> 0 (défaut)
+            const host = formEl.querySelector(`#field-${key}`)
+            const raw = host && host._flTimepicker ? host._flTimepicker.value : (host ? host.getAttribute("data-value") || "" : "")
+            const m = /^(\d{1,2}):(\d{2})/.exec(raw || "")
+            values[key] = m ? Number(m[1]) * 60 + Number(m[2]) : 0
+            continue
+        }
         if (def.type === "time") {
             const host = formEl.querySelector(`#field-${key}`)
             values[key] = host && host._flTimepicker ? host._flTimepicker.value : (host ? host.getAttribute("data-value") : "")
-            continue
-        }
-        if (def.type === "duration") {
-            // Field displayed as hh:mm (input type=time): converted back to minutes
-            const host = formEl.querySelector(`#field-${key}`)
-            const m = host && /^(\d{1,2}):(\d{2})/.exec(host.value || "")
-            values[key] = m ? Number(m[1]) * 60 + Number(m[2]) : ""
             continue
         }
         if (def.type === "vector" || def.type === "autocomplete") {
@@ -124,7 +125,9 @@ export function openFormView(config) {
             mergedProps[key] = def
             // linkEntity properties (ex. group_id, room_id): current values come from
             // the link config rows whose links reference this row (not from the data row)
-            const value = (def.linkEntity && def.rows && row.id != null) ? linkedIds(def, row) : row[key]
+            const value = Array.isArray(row[key]) ? row[key]
+                : (def.linkEntity && def.rows && row.id != null) ? linkedIds(def, row)
+                    : row[key]
             const fieldEl = renderProperty(key, def, "form", value, row, t)
             if (fieldEl instanceof HTMLElement) {
                 const cls = sectionProps[key] && sectionProps[key].class

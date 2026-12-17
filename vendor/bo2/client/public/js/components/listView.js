@@ -13,7 +13,7 @@
  */
 
 import { h } from "../core/dom.js?v=110"
-import { renderProperty, visibleColumns } from "../core/propertyRenderer.js?v=112"
+import { renderProperty, visibleColumns } from "../core/propertyRenderer.js?v=115"
 import { computeConsistencyIssues, isConflictCell } from "../core/consistency.js?v=110"
 
 const DEFAULT_LIMIT = 1000
@@ -577,5 +577,9 @@ export function createListView(config) {
             renderBody()
         },
         refresh: render,
+        // Re-center on the group of the current search date (used when switching back to list view)
+        scrollToCurrent() {
+            if (grouping) scrollToCurrentGroup()
+        },
     }
 }

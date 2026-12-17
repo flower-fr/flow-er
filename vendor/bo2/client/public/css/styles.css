@@ -1199,7 +1199,7 @@
 }
 .bo-cal-slot:hover { filter: brightness(.96); box-shadow: var(--shadow-1); }
 .bo-cal-slot .m { font-weight: 700; display: block; }
-.bo-cal-slot .mo { display: block; font-weight: 600; }
+.bo-cal-slot .mo { display: block; font-weight: 600; color: color-mix(in srgb, var(--text) 62%, var(--text-dim)); }
 .bo-cal-slot .ty { display: inline-block; font-weight: 600; }
 .bo-cal-slot .fo { display: block; }
 .bo-cal-slot .g { display: block; color: var(--text-dim); }
@@ -1247,13 +1247,15 @@
 /* linkEntity list cells: "Plusieurs valeurs..." + hover dropdown */
 .bo-multi { position: relative; cursor: default; border-bottom: 1px dotted var(--text-dim); }
 .bo-multi-drop {
-  display: none; position: absolute; z-index: 30; top: 100%; left: 0;
+  display: none; position: absolute; z-index: 1200; top: 100%; left: 0;
   min-width: 180px; max-width: 320px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   box-shadow: var(--shadow-2); padding: .35rem 0;
 }
 .bo-multi:hover .bo-multi-drop { display: block; }
 .bo-multi-item { display: block; padding: .25rem .75rem; white-space: nowrap; color: var(--text); }
+/* portail du dropdown, appendé à <body> : fixed + z-index max = toujours au premier plan */
+.bo-multi-portal { position: fixed; z-index: 9999; }
 
 /* ---------- list grouping (/M /S /J on the sorted date column) ---------- */
 .bo-group-menu { margin-left: .35rem; font-size: .75rem; }

@@ -13,10 +13,64 @@ import { usersView } from "./views/users.js?v=110"
 import { productsView } from "./views/products.js?v=110"
 import { ordersView } from "./views/orders.js?v=110"
 import { settingsView } from "./views/settings.js?v=110"
-import { renderBoPage, computeInitialWhere } from "./core/engine.js?v=113"
-import { listProperties } from "./core/propertyRenderer.js?v=112"
+import { renderBoPage, computeInitialWhere } from "./core/engine.js?v=119"
+import { listProperties } from "./core/propertyRenderer.js?v=115"
 import { layout } from "./components/layout.js?v=110"
 import { renderBoNavbar } from "./components/navbar.js?v=110"
+
+// Wrapper fetch global : marque les appels comme XHR (le middleware répond alors 401
+// au lieu d'une redirection 302 suivie silencieusement) et redirige vers le login sur 401
+// (jeton access expiré et non renouvelable)
+const nativeFetch = window.fetch
+window.fetch = async (input, init = {}) => {
+    const headers = new Headers(init.headers || (typeof input === "object" && input.headers) || {})
+    headers.set("X-Requested-With", "XMLHttpRequest")
+    const res = await nativeFetch(input, { ...init, headers })
+    if (res.status === 401) {
+        window.location.href = "/user/login"
+        throw new Error("Session expirée")
+    }
+    return res
+}
+
+// Dropdown "Plusieurs valeurs..." des cellules link : rendu dans un portail unique
+// appendé à <body> (hors de tout contexte d'empilement : .bo-right-panel z-index:10,
+// overflow du conteneur de liste) et affiché en fixed au survol, à la façon d'un tooltip
+const multiPortal = document.createElement("div")
+multiPortal.className = "bo-multi-drop bo-multi-portal"
+multiPortal.style.display = "none"
+document.body.appendChild(multiPortal)
+let multiTrigger = null
+
+function hideMultiPortal() {
+    multiPortal.style.display = "none"
+    multiTrigger = null
+}
+
+document.addEventListener("mouseover", (e) => {
+    const trigger = e.target.closest && e.target.closest(".bo-multi")
+    if (trigger) {
+        if (trigger === multiTrigger) return
+        const drop = trigger.querySelector(".bo-multi-drop")
+        if (!drop) return
+        drop.style.display = "none" // le portail prend le relais (évite le double affichage)
+        multiTrigger = trigger
+        multiPortal.innerHTML = drop.innerHTML
+        multiPortal.style.display = "block"
+        const r = trigger.getBoundingClientRect()
+        const w = multiPortal.offsetWidth
+        let left = r.left
+        if (left + w > window.innerWidth - 8) left = Math.max(8, window.innerWidth - w - 8)
+        multiPortal.style.left = `${left}px`
+        multiPortal.style.top = `${r.bottom + 2}px`
+    } else if (multiTrigger && !multiTrigger.contains(e.target) && !multiPortal.contains(e.target)) {
+        hideMultiPortal()
+    }
+})
+document.addEventListener("mouseout", (e) => {
+    if (multiTrigger && !multiTrigger.contains(e.relatedTarget) && !multiPortal.contains(e.relatedTarget)) hideMultiPortal()
+})
+document.addEventListener("scroll", hideMultiPortal, true)
 
 // Demo route: renders a viewModel-driven page from doc/example-viewModel-*/
 async function demoViewModelView(params) {

@@ -4,7 +4,7 @@
  * Port of bo V1 client/utils/exportXlsx.js (ExcelJS loaded lazily from /js).
  */
 
-import { linkedNames } from "./propertyRenderer.js?v=112"
+import { linkedNames } from "./propertyRenderer.js?v=115"
 
 const HEADER_FILL_COLOR = "387D3D"
 const XLSX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

@@ -15,12 +15,12 @@
  */
 
 import { h, escapeHtml } from "./dom.js?v=110"
-import { createListView } from "../components/listView.js?v=110"
-import { createCalendarView } from "../components/calendarView.js?v=114"
+import { createListView } from "../components/listView.js?v=111"
+import { createCalendarView } from "../components/calendarView.js?v=116"
 import { openMailModal } from "../components/mailComposer.js?v=1"
 import { createCardView } from "../components/cardView.js?v=110"
-import { openFormView } from "../components/formView.js?v=111"
-import { renderProperty, initWidgets, listProperties } from "./propertyRenderer.js?v=112"
+import { openFormView } from "../components/formView.js?v=114"
+import { renderProperty, initWidgets, listProperties } from "./propertyRenderer.js?v=115"
 import { createT, mergeTranslations } from "./i18n.js?v=110"
 import { toast } from "../components/toast.js?v=110"
 
@@ -160,19 +160,21 @@ function collectSearchValues(panel, mergedProps) {
         }
         if (host._flAutocomplete) { values[key] = host._flAutocomplete.value; continue }
         if (host._flDatepicker) { values[key] = host._flDatepicker.value; continue }
+        // duration partage le widget timepicker : hh:mm -> minutes ; 0/vide -> "" (hors where)
+        const def0 = mergedProps[key] || {}
+        if (def0.type === "duration") {
+            const raw = host._flTimepicker ? host._flTimepicker.value : (host.value || "")
+            const m = /^(\d{1,2}):(\d{2})/.exec(raw || "")
+            const mins = m ? Number(m[1]) * 60 + Number(m[2]) : 0
+            values[key] = mins > 0 ? mins : ""
+            continue
+        }
         if (host._flTimepicker) { values[key] = host._flTimepicker.value; continue }
         if (host._dateFrame) {
             values[key] = host._dateFrame.date || ""
             if (host._dateFrame.dayOfWeekProperty && host._dateFrame.days && host._dateFrame.days.length) {
                 values[host._dateFrame.dayOfWeekProperty] = host._dateFrame.days
             }
-            continue
-        }
-        // duration field displayed as hh:mm (input type=time): converted back to minutes
-        const def = mergedProps[key] || {}
-        if (def.type === "duration") {
-            const m = /^(\d{1,2}):(\d{2})/.exec(host.value || "")
-            values[key] = m ? Number(m[1]) * 60 + Number(m[2]) : (host.value || "")
             continue
         }
         values[key] = host.value !== undefined ? host.value : ""
@@ -290,6 +292,20 @@ function buildWhere(values, mergedProps, panel = null) {
         const def = mergedProps[key]
         const v = values[key]
         if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) continue
+        // Propriété link (linkEntity + linkId, ex. group_id sur cours_period) : on ne filtre pas
+        // sur la colonne mais sur les id des lignes référencées dans rows[].links (union des fk)
+        if (def.linkEntity && def.rows) {
+            const selected = (Array.isArray(v) ? v : [v]).map(String)
+            const fkIds = new Set()
+            const rowsArr = Array.isArray(def.rows) ? def.rows : Object.values(def.rows)
+            for (const r of rowsArr) {
+                if (selected.includes(String(r.id)) && Array.isArray(r.links)) {
+                    for (const l of r.links) fkIds.add(l.fk)
+                }
+            }
+            if (fkIds.size) filters.push(`id:in,${[...fkIds].join(",")}`)
+            continue
+        }
         if (def.type === "date") {
             // between range depends on the frame selected in the date+frame picker;
             // when weekdays are selected, enumerate all matching dates in the range (in)
@@ -579,6 +595,18 @@ export function renderBoPage(viewModel, options = {}) {
                         const data = await res.json()
                         if (data.rows && data.rows[0]) fullRow = { ...r, ...data.rows[0] }
                     }
+                    // Prefill linkEntity fields (ex. group_id/module_id) from the link tables,
+                    // so saving the form without touching them does not wipe existing links
+                    const linkSpecs = (formModel.post && formModel.post.body && formModel.post.body.links) || {}
+                    for (const [linkEntity, spec] of Object.entries(linkSpecs)) {
+                        const from = spec.from || spec.key
+                        const lres = await fetch(`/core/v1/${linkEntity}?columns=${spec.key}&where=${spec.fk}:${r.id}`, { credentials: "include" })
+                        if (lres.ok) {
+                            const ldata = await lres.json()
+                            const lrows = Array.isArray(ldata) ? ldata : (ldata.rows || [])
+                            fullRow[from] = lrows.map((lr) => String(lr[spec.key]))
+                        }
+                    }
                 }
                 openFormView({
                     formModel,
@@ -666,6 +694,30 @@ export function renderBoPage(viewModel, options = {}) {
                 return row
             })
             const url = `/${post.controller}/${post.action}${post.entity ? `/${post.entity}` : ""}`
+            // PUT sync (core/v1 PUT /:entity/:id with { row, links }): one request per selected
+            // row, so link tables (ex. cours_program_group) are synchronized by putAction
+            if (post.method === "PUT" && post.action === "v1" && post.body && post.body.links) {
+                for (const row of rows) {
+                    const rowId = row[post.id || "id"]
+                    const rowBody = { ...row }
+                    delete rowBody[post.id || "id"]
+                    const links = {}
+                    for (const [linkEntity, spec] of Object.entries(post.body.links)) {
+                        const from = spec.from || spec.key
+                        const v = row[from] || []
+                        links[linkEntity] = { fk: spec.fk, key: spec.key, values: Array.isArray(v) ? v : [v] }
+                    }
+                    const res = await fetch(`${url}/${rowId}`, {
+                        method: "PUT",
+                        credentials: "include",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ row: rowBody, links }),
+                    })
+                    if (!res.ok) throw new Error(`PUT ${url}/${rowId} -> ${res.status}`)
+                }
+                await refetch()
+                return
+            }
             // Multipart whenever the post declares a file field (ex. smtp attachment):
             // endpoints behind upload.single() always expect formData, with or without file
             const fileField = post.body && post.body.file
@@ -978,6 +1030,10 @@ export function renderBoPage(viewModel, options = {}) {
             btnCal.className = `btn btn-sm ${m === "cal" ? "btn-primary active" : "btn-outline-primary"}`
             listView.el.style.display = m === "liste" ? "" : "none"
             calView.el.style.display = m === "cal" ? "" : "none"
+            if (m === "liste") {
+                // back to list: re-run the animated auto-scroll on the current search date group
+                setTimeout(() => listView.scrollToCurrent && listView.scrollToCurrent(), 0)
+            }
             if (m === "cal") {
                 calView.navEl.insertBefore(switchGroup, calView.navEl.firstChild)
                 toolbar.style.display = "none"

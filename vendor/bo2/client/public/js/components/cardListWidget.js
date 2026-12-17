@@ -11,7 +11,7 @@
  */
 
 import { h, escapeHtml } from "../core/dom.js?v=110"
-import { renderProperty } from "../core/propertyRenderer.js?v=112"
+import { renderProperty } from "../core/propertyRenderer.js?v=115"
 
 export default function createCardList({ row = {}, params = {}, t = (k, f) => f || k } = {}) {
     // A string param naming a row key maps to the row value (ex. "id" -> row.id)

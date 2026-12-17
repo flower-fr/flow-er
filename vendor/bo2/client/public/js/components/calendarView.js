@@ -12,7 +12,7 @@
  */
 
 import { h } from "../core/dom.js?v=110"
-import { linkedNames } from "../core/propertyRenderer.js?v=112"
+import { linkedNames } from "../core/propertyRenderer.js?v=115"
 
 const H_START = 8 // first displayed hour
 const H_END = 19 // last displayed hour (exclusive)
@@ -155,11 +155,11 @@ export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}
         // groups / rooms via linkEntity config (cours_period_group / cours_period_room)
         const groups = linkedNames(properties.group_id, row).map(cleanGroup).filter(Boolean).join(", ")
             || cleanGroup(row.group_name || row.group_id || "")
-        // Slot name = program_name + level + name (sub-group denomination, ex. A vs B)
+        // Group line = program_name - level (tiret) ; la matière (name) est affichée à part, en valeur
         const levelDef = properties.level || {}
         const levelLabel = (levelDef.modalities && levelDef.modalities[String(row.level)] && levelDef.modalities[String(row.level)].label)
             || (row.level != null && row.level !== "" ? String(row.level) : "")
-        const label = [row.program_name, levelLabel, row.name].filter(Boolean).join(" ")
+        const label = [row.program_name, levelLabel].filter(Boolean).join(" - ")
         return {
             row,
             dateStr,
@@ -263,13 +263,14 @@ export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}
                     class: `bo-cal-slot${s.color ? "" : ` t-${s.theme}`}`,
                     style: `top:${(s.minutes - H_START * 60) * PX_PAR_MIN}px;height:${Math.max(s.duree * PX_PAR_MIN - 4, 14)}px;left:calc(${(s.lane / nLanes) * 100}% + 3px);width:calc(${100 / nLanes}% - 6px);` +
                         (s.color ? `--slot-accent:${s.color};background:color-mix(in srgb, ${s.color} 12%, var(--surface));border-color:color-mix(in srgb, ${s.color} 45%, var(--border));` : ""),
-                    title: [s.row.module_name, s.row.type, s.row.teacher_name, s.label || s.groups, s.room].filter(Boolean).join(" · "),
+                    title: [s.label || s.groups, s.row.name || s.row.module_name, s.row.type, s.row.teacher_name, s.room].filter(Boolean).join(" · "),
                 }, [
                     h("span", { class: "m", textContent: `${fmtH(s.minutes)}–${fmtH(s.minutes + s.duree)}` }),
-                    s.row.module_name ? h("span", { class: "mo", textContent: s.row.module_name }) : null,
+                    // ordre : programme (gris .g) puis matière (gris intermédiaire .mo)
+                    (s.label || s.groups) ? h("span", { class: "g", textContent: s.label || s.groups }) : null,
+                    (s.row.name || s.row.module_name) ? h("span", { class: "mo", textContent: s.row.name || s.row.module_name }) : null,
                     s.row.type ? h("span", { class: "ty", textContent: s.row.type }) : null,
                     s.row.teacher_name ? h("span", { class: "fo", textContent: s.row.teacher_name }) : null,
-                    (s.label || s.groups) ? h("span", { class: "g", textContent: s.label || s.groups }) : null,
                     s.room ? h("span", { class: "sa", textContent: s.room }) : null,
                 ].filter(Boolean))
                 if (s.row.video_link) {

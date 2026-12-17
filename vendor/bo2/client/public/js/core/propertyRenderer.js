@@ -172,6 +172,25 @@ function renderListCell(key, def, value, row = {}) {
  * @returns {HTMLElement|null}
  */
 function renderCardField(key, def, value, row = {}) {
+    // linkEntity (ex. group_id): same display as the list — single linked name as text,
+    // several names as "Plusieurs valeurs..." with the full list in a hover dropdown.
+    // Must run before the empty-value test: the value comes from def.rows links, not the row.
+    if (def.linkEntity && def.rows) {
+        const names = linkedNames(def, row)
+            .map((n) => String(n).replace(/^\[/, "").replace(/\]$/, ""))
+            .filter(Boolean)
+        if (!names.length) return null
+        const display = names.length === 1
+            ? h("span", { textContent: names[0] })
+            : h("span", { class: "bo-multi" }, [
+                h("span", { textContent: def.multipleLabel || "Plusieurs valeurs..." }),
+                h("span", { class: "bo-multi-drop" }, names.map((n) => h("span", { class: "bo-multi-item", textContent: n }))),
+            ])
+        return h("div", { class: "form-outline" }, [
+            h("div", { class: "form-control bo-card-value", style: "display:flex;align-items:center;" }, [display]),
+            h("label", { class: "form-label fl-static", textContent: def.label || key }),
+        ])
+    }
     // "link" fields are computed (href from def.value + def.params), they have no row value
     if (def.type !== "link" && (value == null || value === "" || (Array.isArray(value) && value.length === 0))) {
         return null
@@ -386,8 +405,9 @@ function renderFormField(key, def, value, t = null, opts = {}) {
         input = h("div", { id, "data-fl-timepicker": "", "data-value": formatTimeValue(value) })
         break
     case "duration":
-        // Duration stored in minutes, displayed as hh:mm; 15-minute step; default 0 mn (00:00) when empty
-        input = h("input", { type: "time", class: "form-control", id, name: key, step: "900", value: hhMmOf(value) })
+        // Duration stored in minutes, displayed as hh:mm via the same FL-UI timepicker
+        // widget as "time" (step 15 min); empty value -> hh:mm placeholder
+        input = h("div", { id, "data-fl-timepicker": "", "data-value": (value != null && value !== "") ? hhMmOf(value) : "" })
         break
     case "textarea":
         input = h("textarea", { class: "form-control", id, name: key, rows: "4", placeholder: " ", textContent: value ?? "" })
@@ -546,7 +566,7 @@ function initWidgetField(key, def, container) {
                             : host._dateFrame ? !!host._dateFrame.date
                                 : sel ? sel.value !== ""
                                     : false
-        const alwaysUp = def.type === "date" || def.type === "time"
+        const alwaysUp = def.type === "date" || def.type === "time" || def.type === "duration"
         label.classList.toggle("fl-static", alwaysUp || has)
         if (isHost && !alwaysUp) label.style.display = has ? "" : "none"
     }
@@ -586,8 +606,9 @@ function initWidgetField(key, def, container) {
         dpInput && dpInput.addEventListener("blur", () => { syncLabel(); host.dispatchEvent(new Event("change", { bubbles: true })) })
         syncLabel()
     }
-    if (def.type === "time" && window.flTimepicker) {
-        host._flTimepicker = window.flTimepicker(host, { value: host.getAttribute("data-value") || "", step: def.step || 30 })
+    if ((def.type === "time" || def.type === "duration") && window.flTimepicker) {
+        // duration shares the time widget; 15-minute step unless overridden
+        host._flTimepicker = window.flTimepicker(host, { value: host.getAttribute("data-value") || "", step: def.step || (def.type === "duration" ? 15 : 30) })
         // Sync label + bubble input/change like the datepicker does
         const tpInput = host.querySelector("input")
         if (tpInput) {
