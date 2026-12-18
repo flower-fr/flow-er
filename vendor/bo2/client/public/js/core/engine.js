@@ -16,7 +16,7 @@
 
 import { h, escapeHtml } from "./dom.js?v=110"
 import { createListView } from "../components/listView.js?v=111"
-import { createCalendarView } from "../components/calendarView.js?v=116"
+import { createCalendarView } from "../components/calendarView.js?v=117"
 import { openMailModal } from "../components/mailComposer.js?v=1"
 import { createCardView } from "../components/cardView.js?v=110"
 import { openFormView } from "../components/formView.js?v=114"

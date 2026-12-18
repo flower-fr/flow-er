@@ -15,8 +15,8 @@ import { h } from "../core/dom.js?v=110"
 import { linkedNames } from "../core/propertyRenderer.js?v=115"
 
 const H_START = 8 // first displayed hour
-const H_END = 19 // last displayed hour (exclusive)
-const PX_PAR_MIN = 48 / 60 // row height assumption: 48px per hour
+const H_END = 20 // last displayed hour (exclusive) — 8h–20h fit the viewport without vertical scroll
+const CHROME_PX = 240 // navbar + page title + cal nav + day heads + paddings reserved above the grid
 const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 
@@ -235,15 +235,20 @@ export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}
             gridEl.appendChild(head)
         }
 
+        // px per minute: the whole 8h–20h range fits the viewport height (no vertical scroll)
+        const pxPerMin = Math.min(1.2, Math.max(0.45, (window.innerHeight - CHROME_PX) / ((H_END - H_START) * 60)))
+        const hourPx = 60 * pxPerMin
+        gridEl.style.setProperty("--cal-hour-px", `${hourPx}px`)
+
         // hour gutter
         const gutter = h("div", { class: "bo-cal-gutter" })
         for (let hh = H_START; hh < H_END; hh++) {
-            gutter.appendChild(h("div", { class: "bo-cal-hour", textContent: `${String(hh).padStart(2, "0")}:00` }))
+            gutter.appendChild(h("div", { class: "bo-cal-hour", textContent: `${String(hh).padStart(2, "0")}:00`, style: `height:${hourPx}px;` }))
         }
         gridEl.appendChild(gutter)
 
         // day columns with slots
-        const colHeight = (H_END - H_START) * 60 * PX_PAR_MIN
+        const colHeight = (H_END - H_START) * 60 * pxPerMin
         for (const d of days) {
             const iso = isoOf(d)
             const dow = (d.getDay() + 6) % 7
@@ -261,7 +266,7 @@ export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}
             for (const s of slots) {
                 const slot = h("div", {
                     class: `bo-cal-slot${s.color ? "" : ` t-${s.theme}`}`,
-                    style: `top:${(s.minutes - H_START * 60) * PX_PAR_MIN}px;height:${Math.max(s.duree * PX_PAR_MIN - 4, 14)}px;left:calc(${(s.lane / nLanes) * 100}% + 3px);width:calc(${100 / nLanes}% - 6px);` +
+                    style: `top:${(s.minutes - H_START * 60) * pxPerMin}px;height:${Math.max(s.duree * pxPerMin - 4, 14)}px;left:calc(${(s.lane / nLanes) * 100}% + 3px);width:calc(${100 / nLanes}% - 6px);` +
                         (s.color ? `--slot-accent:${s.color};background:color-mix(in srgb, ${s.color} 12%, var(--surface));border-color:color-mix(in srgb, ${s.color} 45%, var(--border));` : ""),
                     title: [s.label || s.groups, s.row.name || s.row.module_name, s.row.type, s.row.teacher_name, s.room].filter(Boolean).join(" · "),
                 }, [

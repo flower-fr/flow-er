@@ -1178,13 +1178,13 @@
 .bo-cal-head.we { color: var(--text-dim); }
 .bo-cal-gutter { border-top: 1px solid var(--border); }
 .bo-cal-hour {
-  height: 48px; font-size: .68rem; color: var(--text-dim);
+  height: var(--cal-hour-px, 48px); font-size: .68rem; color: var(--text-dim);
   text-align: right; padding-right: .4rem; transform: translateY(-.5em);
 }
 .bo-cal-col {
   position: relative; border-left: 1px solid var(--border); border-top: 1px solid var(--border);
   background:
-    repeating-linear-gradient(to bottom, transparent 0, transparent 47px, var(--border) 47px, var(--border) 48px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--cal-hour-px, 48px) - 1px), var(--border) calc(var(--cal-hour-px, 48px) - 1px), var(--border) var(--cal-hour-px, 48px)),
     var(--surface);
 }
 .bo-cal-col.we { background-color: var(--surface-2); }

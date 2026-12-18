@@ -314,6 +314,10 @@
         renderCal();
         renderInput();
         cal.classList.remove('open');
+        // notifie les widgets parents (calendarView sync, dateFramePicker sync) :
+        // la valeur a été posée par programme, aucun événement natif n'est émis
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
       }
     });
     document.addEventListener('click', function (e) { if (!host.contains(e.target)) cal.classList.remove('open'); });
