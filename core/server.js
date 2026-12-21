@@ -19,7 +19,7 @@ const startServer = async (context, config, logger) => {
 
     app.disable("x-powered-by")
     app.set("trust proxy", true)
-    app.use(bodyParser.json())
+    app.use(bodyParser.json({ verify: (req, res, buf) => { req.rawBody = buf } })) // rawBody pour la vérification des signatures webhook
     app.use(bodyParser.urlencoded({ extended: false }))
     app.use(loggerMiddleware(logger))
     

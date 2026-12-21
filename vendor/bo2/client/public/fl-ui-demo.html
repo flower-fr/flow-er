@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr" data-mode="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mes Cours — démo FL-UI</title>
+<link rel="stylesheet" href="css/fl-ui.css?v=110">
+<style>
+  /* Classes utilitaires propres à cette page de démo */
+  .demo-section { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem; }
+  .demo-section > h2 { font-size: 1.15rem; margin: 1.5rem 0 .75rem; }
+  .demo-note { color: var(--text-dim); font-size: .82rem; margin-bottom: .75rem; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+  /* Label remonté (floating) en gris, pas en bleu primaire — conforme à la dernière version de fl-ui */
+  .form-label.fl-static,
+  .form-control:focus ~ .form-label,
+  .form-control:not(:placeholder-shown) ~ .form-label {
+    color: var(--text-dim);
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="#!"><img alt="logo" height="38" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='38'%3E%3Crect width='60' height='38' rx='4' fill='%23d0342c'/%3E%3Ctext x='30' y='25' font-family='Arial' font-weight='bold' font-size='16' fill='white' text-anchor='middle'%3EISD%3C/text%3E%3C/svg%3E"></a>
+  <ul class="navbar-nav">
+    <li><a class="nav-link active" href="#!">Planning</a></li>
+    <li><a class="nav-link" href="#!">Inscriptions</a></li>
+    <li><a class="nav-link" href="#!">Groupes</a></li>
+    <li><a class="nav-link" href="#!">Modules</a></li>
+    <li><a class="nav-link" href="#!">Formateurs</a></li>
+  </ul>
+</nav>
+
+<main class="demo-section">
+
+  <h1 style="font-size:1.4rem;margin-top:1rem;">FL-UI — démo (fichiers fl-ui.css + fl-ui.js)</h1>
+  <p class="demo-note">Mode clair/sombre avec le bouton en bas à droite (flToggleMode).</p>
+
+  <h2>Boutons</h2>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+    <button class="btn btn-primary"><i class="fas fa-plus"></i> Primary</button>
+    <button class="btn btn-success"><i class="fas fa-check"></i> Success</button>
+    <button class="btn btn-warning"><i class="fas fa-pen"></i> Warning</button>
+    <button class="btn btn-danger"><i class="fas fa-trash"></i> Danger</button>
+    <button class="btn btn-info"><i class="fas fa-circle-info"></i> Info</button>
+    <button class="btn btn-outline-primary">Outline</button>
+    <button class="btn btn-outline-secondary btn-sm">Small</button>
+    <button class="btn btn-primary" disabled>Disabled</button>
+    <div class="btn-group">
+      <button class="btn btn-primary active">Liste</button>
+      <button class="btn btn-outline-primary">Calendrier</button>
+    </div>
+  </div>
+
+  <h2>Champs de formulaire</h2>
+  <div class="grid2">
+    <div class="form-outline">
+      <input class="form-control" placeholder=" " id="f1">
+      <label class="form-label" for="f1">Salle</label>
+    </div>
+    <div class="form-outline">
+      <div id="f2"></div>
+      <label class="form-label fl-static">Date de début</label>
+    </div>
+    <div class="form-outline">
+      <div id="f3"></div>
+      <label class="form-label fl-static">Heure de début</label>
+    </div>
+    <div class="form-outline">
+      <input class="form-control" value="Alan Turing" disabled id="f4">
+      <label class="form-label fl-static" for="f4">Intervenant (désactivé)</label>
+    </div>
+    <div class="form-outline">
+      <select class="form-select" id="f5">
+        <option>Alan Turing</option><option>Ada Lovelace</option><option>Marie Curie</option>
+      </select>
+      <label class="form-label fl-static" for="f5">Formateur</label>
+    </div>
+    <div class="form-outline">
+      <div id="f6"></div>
+      <label class="form-label fl-static">Jours (multi, dropdown)</label>
+    </div>
+    <div class="form-outline">
+      <input class="form-control" placeholder=" " id="f7">
+      <label class="form-label" for="f7">E-mail</label>
+    </div>
+    <div class="form-outline">
+      <div id="f8"></div>
+      <label class="form-label fl-static">Date vide (masque JJ/MM/AAAA)</label>
+    </div>
+    <div class="form-outline">
+      <div id="f9"></div>
+      <label class="form-label fl-static">Heure vide (masque HH:MM)</label>
+    </div>
+  </div>
+
+  <h2>Cases à cocher & radios</h2>
+  <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center;">
+    <label class="form-check"><input type="checkbox" class="form-check-input" checked> Recevoir les e-mails</label>
+    <label class="form-check"><input type="checkbox" class="form-check-input"> RQTH</label>
+    <label class="form-check"><input type="radio" name="civ" class="form-check-input" checked> Madame</label>
+    <label class="form-check"><input type="radio" name="civ" class="form-check-input"> Monsieur</label>
+  </div>
+
+  <h2>Tableau (en-tête collant)</h2>
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th>Créneau horaire</th><th>Durée</th><th>Groupe</th><th>Statut</th></tr></thead>
+      <tbody>
+        <tr class="table-active"><td><strong>Lu</strong> 02/11/2026 09:00</td><td>3h30</td><td></td><td><span class="badge badge-primary">Confirmé</span></td></tr>
+        <tr><td><strong>Lu</strong> 02/11/2026 09:00</td><td>3h30</td><td></td><td><span class="badge badge-warning">En attente</span></td></tr>
+        <tr><td><strong>Lu</strong> 02/11/2026 09:30</td><td>3h</td><td></td><td><span class="badge badge-success">Validé</span></td></tr>
+        <tr><td><strong>Ma</strong> 03/11/2026 08:00</td><td>2h</td><td>A1</td><td><span class="badge badge-danger">Annulé</span></td></tr>
+        <tr><td><strong>Ma</strong> 03/11/2026 14:00</td><td>4h</td><td>B2</td><td><span class="badge badge-info">Visio</span></td></tr>
+        <tr><td><strong>Me</strong> 04/11/2026 09:00</td><td>3h30</td><td></td><td><span class="badge badge-primary">Confirmé</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Modale (cliquez en dehors : effet d'étirement)</h2>
+  <button class="btn btn-primary" data-fl-open="#demoModal">Ouvrir la modale</button>
+  <div class="modal-backdrop" id="demoModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h5>Définir un créneau</h5>
+        <button class="btn-close" aria-label="Fermer">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid2">
+          <div class="form-outline">
+            <input class="form-control" placeholder=" " id="m1">
+            <label class="form-label" for="m1">Nom du campus</label>
+          </div>
+          <div class="form-outline">
+            <input class="form-control" type="date" id="m2">
+            <label class="form-label fl-static" for="m2">Date de début</label>
+          </div>
+        </div>
+        <div style="display:flex;gap:.5rem;justify-content:flex-end;">
+          <button class="btn btn-outline-secondary" data-close>Annuler</button>
+          <button class="btn btn-primary" data-close>Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Carte</h2>
+  <div class="card" style="max-width:420px;">
+    <div class="card-header">Actions groupées</div>
+    <div class="card-body">
+      <p class="demo-note" style="margin-top:0;">3 éléments sélectionnés</p>
+      <button class="btn btn-warning btn-sm">Modifier</button>
+      <button class="btn btn-danger btn-sm">Supprimer</button>
+    </div>
+  </div>
+
+</main>
+
+<div style="position:fixed;bottom:1rem;right:1rem;padding:.8rem;">
+  <button class="btn btn-outline-primary" id="modeBtn">MODE SOMBRE</button>
+</div>
+
+<script src="js/fl-ui.js?v=111"></script>
+<script>
+  // Initialisation des widgets
+  flDatepicker(document.getElementById('f2'), { value: '02/11/2026' });
+  flTimepicker(document.getElementById('f3'), { value: '09:00', step: 30 });
+  flMultiSelect(document.getElementById('f6'), {
+    items: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
+    placeholder: 'Choisir des jours...'
+  });
+  flDatepicker(document.getElementById('f8'), { value: '' });
+  flTimepicker(document.getElementById('f9'), { value: '', step: 15 });
+  // Bascule clair / sombre
+  document.getElementById('modeBtn').addEventListener('click', function () {
+    var mode = flToggleMode();
+    this.textContent = mode === 'dark' ? 'MODE CLAIR' : 'MODE SOMBRE';
+  });
+</script>
+</body>
+</html>

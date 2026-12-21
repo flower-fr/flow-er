@@ -66,7 +66,7 @@ const throwNotFoundError = (message, reasonCode) => {
     throwHttpError(404, message, reasonCode)
 }
 
-const throwConflictError = async (message, reasonCode) => {
+const throwConflictError = (message, reasonCode) => {
     throwHttpError(409, message, reasonCode)
 }
 
