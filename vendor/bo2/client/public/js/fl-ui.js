@@ -113,13 +113,26 @@
         if (e.target.checked) { selected.add(it); } else { selected.delete(it); }
       }
       render();
+      host.dispatchEvent(new Event('change', { bubbles: true }));
     });
     toggle.addEventListener('click', function (e) { e.stopPropagation(); host.classList.toggle('open'); });
     document.addEventListener('click', function (e) {
       if (!host.contains(e.target)) host.classList.remove('open');
     });
     render();
-    return { get value() { return Array.from(selected); } };
+    return {
+      get value() { return Array.from(selected); },
+      set value(v) {
+        selected.clear();
+        (Array.isArray(v) ? v : (v ? [v] : [])).forEach(function (x) { selected.add(x); });
+        host.querySelectorAll('[data-i]').forEach(function (cb) {
+          cb.checked = selected.has(items[Number(cb.getAttribute('data-i'))]);
+        });
+        var allBox = host.querySelector('[data-all]');
+        if (allBox) allBox.checked = items.length > 0 && items.every(function (it) { return selected.has(it); });
+        render();
+      }
+    };
   };
 
   /* ---------- Autocomplete (single select from an entity list) ----------

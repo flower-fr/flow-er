@@ -15,8 +15,8 @@
  */
 
 import { h, escapeHtml } from "./dom.js?v=110"
-import { createListView } from "../components/listView.js?v=111"
-import { createCalendarView } from "../components/calendarView.js?v=117"
+import { createListView } from "../components/listView.js?v=112"
+import { createCalendarView } from "../components/calendarView.js?v=120"
 import { openMailModal } from "../components/mailComposer.js?v=1"
 import { createCardView } from "../components/cardView.js?v=110"
 import { openFormView } from "../components/formView.js?v=114"
@@ -231,6 +231,29 @@ function frameRange(d, frame) {
 }
 
 /**
+ * Resolves the effective field definitions of the bo/add search panel from the
+ * "bo/add/:entity" config. The "layout" section pilots each field: any attribute
+ * declared in layout.<key> overrides properties.<key>, with properties.<key> as
+ * the default for backward compatibility. In particular "multiple" is driven by
+ * layout.<key>.multiple when present (ex. layout.module_id: { multiple: true }
+ * renders a multi-select), otherwise it falls back to properties.<key>.multiple.
+ * Field order: layout keys first, then any remaining properties keys.
+ * @param {Object} addModel - viewModel "add" ({ properties, layout })
+ * @returns {{ keys: string[], defs: Object }} ordered keys and merged definitions
+ */
+export function addSearchFieldDefs(addModel = {}) {
+    const properties = addModel.properties || {}
+    const layout = addModel.layout || {}
+    const keys = [...Object.keys(layout), ...Object.keys(properties).filter((k) => !(k in layout))]
+    const defs = {}
+    for (const key of keys) {
+        // Layout pilots the field (multiple, required, type, ...); properties is the default
+        defs[key] = { ...(properties[key] || {}), ...(layout[key] || {}) }
+    }
+    return { keys, defs }
+}
+
+/**
  * Computes the initial where clause from the add/search panel date+frame field:
  * the date defaults to defaultValue (or today) and the frame (day/week/month/year)
  * gives the between range. Ex: "start_date:between,2026-11-01,2026-11-30".
@@ -238,11 +261,9 @@ function frameRange(d, frame) {
  * @returns {string} where clause ("" when no date+frame field)
  */
 export function computeInitialWhere(addModel = {}) {
-    const properties = addModel.properties || {}
-    const layout = addModel.layout || {}
-    const keys = [...Object.keys(layout), ...Object.keys(properties).filter((k) => !(k in layout))]
+    const { keys, defs } = addSearchFieldDefs(addModel)
     for (const key of keys) {
-        const def = { ...(properties[key] || {}), ...(layout[key] || {}) }
+        const def = defs[key]
         if (def.type !== "date" || !def.dayOfWeekProperty) continue
         const d = parseDefaultDate(def.defaultValue) || new Date()
         const r = frameRange(d, def.defaultFrame || "day")
@@ -387,12 +408,36 @@ function clearSearchFields(panel, mergedProps) {
 }
 
 /**
- * Renders the add/search form in the right panel from add.json.
+ * Resolves the "link upsert" group-action aspect (bulk add/remove of links) from
+ * an EXPLICIT tab declaration:
+ *   tab.links = { entity: "<linkTable>", fk: "<fkCol>", key: "<keyCol>" }
+ * with a single form field naming the autocomplete property of the linked entity
+ * (autocomplete source + badge labels). The client forces the /core/v1/<entity>
+ * route: GET loads the existing links of the selected rows, and the button sends
+ * the delta — DELETE (link row ids of x-marked badges) then POST (one link row
+ * per added badge x selected row). No post/method/controller/action to declare.
+ * @returns {null|{ propKey: string, def: Object, entity: string, fkCol: string, keyCol: string }}
  */
-function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd = null) {
+function detectLinkUpsert(tab, groupModel) {
+    const links = tab.links
+    if (!links || !links.entity || !links.fk || !links.key) return null
+    if (!Array.isArray(tab.form) || tab.form.length !== 1) return null
+    const propKey = tab.form[0]
+    const def = { ...((groupModel.properties || {})[propKey] || {}), ...((tab.layout || {})[propKey] || {}) }
+    // Config help, not a detection condition: warn on inconsistency
+    if (!def.entity) console.warn(`[bo2] link upsert "${propKey}": property definition not served (add it to the group viewModel properties)`)
+    else if (def.linkEntity && def.linkEntity !== links.entity) console.warn(`[bo2] link upsert "${propKey}": linkEntity (${def.linkEntity}) != links.entity (${links.entity})`)
+    return { propKey, def, entity: links.entity, fkCol: links.fk, keyCol: links.key }
+}
+
+/**
+ * Renders the add/search form in the right panel from add.json.
+ * @param {Function} [onClear] - Host-provided Clear handler (ex. reload bo/add
+ *   and rebuild the panel); when absent, Clear resets the fields locally to
+ *   the config defaults captured at build time.
+ */
+function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd = null, onClear = null) {
     if (!isAllowed(acl, "add", userRole)) return
-    const properties = addModel.properties || {}
-    const layout = addModel.layout || {}
     const panel = h("div", { class: "bo-card-panel bo-add-panel" })
 
     // Search keyword bar (plain text input; refresh happens via the refresh button)
@@ -405,15 +450,13 @@ function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd =
     })
     panel.appendChild(h("div", { class: "bo-search", style: "margin-bottom:.75rem;" }, [searchInput]))
 
-    // Filter/add fields in a single-column stack
-    // Field order follows the "properties" declaration order (layout only adds required/multiple flags)
-    // Field order follows "layout" first, then any remaining properties keys
-    const keys = [...Object.keys(layout), ...Object.keys(properties).filter((k) => !(k in layout))]
-    // Merged definitions (properties + layout overrides) — needed for initWidgets
-    const mergedProps = {}
+    // Filter/add fields in a single-column stack.
+    // Field order and merged definitions come from addSearchFieldDefs: the config
+    // "layout" section pilots each field (incl. the "multiple" attribute, ex.
+    // layout.module_id.multiple), with "properties" as the default (backward compat).
+    const { keys, defs: mergedProps } = addSearchFieldDefs(addModel)
     for (const key of keys) {
-        const def = { ...(properties[key] || {}), ...(layout[key] || {}) }
-        mergedProps[key] = def
+        const def = mergedProps[key]
         if (def.type === "hidden") continue
         const fieldEl = renderProperty(key, def, "form", "", {}, t, { dateFrame: true })
         if (fieldEl instanceof HTMLElement) {
@@ -457,6 +500,12 @@ function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd =
         "aria-label": t("erase", "Clear"),
         html: "<i class=\"fas fa-times\"></i>",
         onClick: () => {
+            // Host-provided Clear (bo/add reloaded + panel rebuilt); otherwise
+            // local reset to the config defaults captured at build time.
+            if (onClear) {
+                Promise.resolve(onClear()).catch((e) => console.error("[bo2] clear failed:", e))
+                return
+            }
             // Reset fields to their config defaults (ex: today + default frame), then
             // reload the list with the resulting default where (limit is kept by onSearch)
             clearSearchFields(panel, mergedProps)
@@ -481,7 +530,7 @@ function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd =
             const values = collectSearchValues(panel, mergedProps)
             if (kw) values.__keyword = kw.value
             try {
-                await onAdd(values)
+                await onAdd(values, mergedProps)
             } catch (e) {
                 console.error("[bo2] add failed:", e.message)
             }
@@ -519,12 +568,44 @@ function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd =
  * @param {string} options.userRole - Current user role for ACL
  * @param {Array} [options.rows] - Initial data rows for the list
  * @param {Function} [options.onAction] - Callback for server actions (add/update/delete/import/export)
+ * @param {Function} [options.reloadListModel] - Async () => fresh "bo/list" viewModel,
+ *   reloaded on every list refetch so server-computed link/vector properties
+ *   (modalities, rows[].links) stay fresh. Optional: without it, properties
+ *   remain those of the initial page load.
+ * @param {Function} [options.loadAddModel] - Async () => fresh "bo/add" viewModel,
+ *   loaded when the add/search panel is built and reloaded on Clear.
+ * @param {Function} [options.loadGroupModel] - Async () => fresh "bo/group" viewModel,
+ *   loaded each time the group-actions panel opens.
+ * @param {Function} [options.loadFormModel] - Async () => fresh "bo/form" viewModel,
+ *   loaded each time the form modal opens.
+ *   Without these loaders, the engine falls back to the initial viewModel
+ *   entries (ex. demo pages).
  * @returns {HTMLElement} The rendered page element
  */
 export function renderBoPage(viewModel, options = {}) {
-    const { userRole = null, rows = [], onAction = () => {}, onQuery = null, consistencyRows = null } = options
-    const t = createT(mergeTranslations(viewModel))
-    const { list: listModel = {}, add: addModel = {}, card: cardModel = {}, form: formModel = {}, global: globalModel = {}, acl = {} } = viewModel
+    const {
+        userRole = null, rows = [], onAction = () => {}, onQuery = null,
+        consistencyRows = null, reloadListModel = null,
+        loadAddModel = null, loadGroupModel = null, loadFormModel = null,
+    } = options
+    // The translations dictionary is mutated as lazy models load, so t() picks
+    // up their translations too (createT reads the dict at call time).
+    const translations = mergeTranslations(viewModel)
+    const t = createT(translations)
+    const mergeModelTranslations = (model) => {
+        if (model && model.translations) Object.assign(translations, model.translations)
+    }
+    const { list: listModel = {}, card: cardModel = {}, global: globalModel = {}, acl = {} } = viewModel
+    // add/group/form models are loaded LAZY, when their panel opens (loaders
+    // provided by the host page); without loaders, fall back to the initial
+    // viewModel entries (ex. demo pages).
+    let addModel = viewModel.add || null
+    let formModel = viewModel.form || null
+    let groupModelCache = null   // bo/group cached while the group panel is open
+    let groupModelPromise = null // in-flight bo/group load (deduped)
+    // Panel-switch epoch: async panel loads check it before touching the DOM
+    // so a stale load cannot clobber a newer panel state.
+    let panelEpoch = 0
 
     const page = h("div", { class: "bo-page bo-container" })
 
@@ -544,24 +625,30 @@ export function renderBoPage(viewModel, options = {}) {
     // --- List view ---
     let cardViewInstance = null
 
-    function showAddPanel() {
-        rightPanel.classList.remove("bo-wide")
-        setWide(false)
-        rightPanel.innerHTML = ""
-        renderAddPanel(addModel, acl, userRole, rightPanel, ({ where } = {}) => {
+    // The add/search panel is built ONCE inside a persistent wrapper, then
+    // detached / re-attached when the right panel switches mode (card detail,
+    // group actions). Destroying and rebuilding it on every switch (previous
+    // behavior) reset all the user's search criteria when closing a card or
+    // the group-actions panel.
+    let addPanelWrapper = null
+
+    function buildAddPanel() {
+        if (!addModel) addModel = {}
+        addPanelWrapper = h("div", { class: "bo-add-wrapper" })
+        renderAddPanel(addModel, acl, userRole, addPanelWrapper, ({ where } = {}) => {
             // Refresh = rebuild query with the search where, keeping current order/limit
             // Clear = initial query (no where) but keeping the current (possibly extended) limit
             refetch({ where: where || "" })
-        }, t, async (values) => {
+        }, t, async (values, props) => {
             // Add form submit: persist through the add config post action (posts.add), then refresh the list
             const postCfg = (addModel.posts && addModel.posts.add) || addModel.post || null
             const entity = (postCfg && postCfg.entity) || addModel.entity || listModel.entity
-            await persistForm({ post: postCfg, fallbackEntity: entity, id: null, values })
+            await persistForm({ post: postCfg, fallbackEntity: entity, id: null, values, props })
             onAction("add", { entity, values })
-        })
+        }, loadAddModel ? clearAddPanel : null)
         // Global actions (export/import) below the add form
-        const addPanel = rightPanel.querySelector(".bo-add-panel")
-        renderGlobalActions(globalModel, acl, userRole, rightPanel, {
+        const addPanel = addPanelWrapper.querySelector(".bo-add-panel")
+        renderGlobalActions(globalModel, acl, userRole, addPanelWrapper, {
             entity: addModel.entity || listModel.entity,
             getWhere: () => {
                 if (!addPanel || !addPanel._mergedProps) return ""
@@ -574,10 +661,88 @@ export function renderBoPage(viewModel, options = {}) {
         })
     }
 
+    /**
+     * Returns the add/search panel, whether it is currently attached to the
+     * right panel or detached (card/group mode): its criteria stay readable
+     * in both states (calendar sync, list group highlight, export where).
+     */
+    function getAddPanel() {
+        return addPanelWrapper ? addPanelWrapper.querySelector(".bo-add-panel") : null
+    }
+
+    /**
+     * Clears the right panel before showing card/group content. The add/search
+     * wrapper is DETACHED (not destroyed) so showAddPanel() can re-attach it
+     * later with all the user's search criteria intact.
+     */
+    function clearRightPanel() {
+        if (addPanelWrapper && addPanelWrapper.parentNode === rightPanel) {
+            rightPanel.removeChild(addPanelWrapper)
+        }
+        rightPanel.innerHTML = ""
+    }
+
+    async function showAddPanel() {
+        const epoch = ++panelEpoch
+        rightPanel.classList.remove("bo-wide")
+        setWide(false)
+        if (!addPanelWrapper) {
+            // First build: load bo/add lazily (at panel opening, not page load)
+            if (!addModel && loadAddModel) {
+                try {
+                    addModel = await loadAddModel()
+                    mergeModelTranslations(addModel)
+                } catch (e) {
+                    console.error("[bo2] bo/add load failed:", e.message)
+                }
+                if (epoch !== panelEpoch) return // panel switched while loading
+            }
+            buildAddPanel()
+        }
+        // Drop card/group content, then re-attach the persistent add/search
+        // panel with its criteria intact (built once in buildAddPanel)
+        for (const child of [...rightPanel.children]) {
+            if (child !== addPanelWrapper) rightPanel.removeChild(child)
+        }
+        if (addPanelWrapper.parentNode !== rightPanel) rightPanel.appendChild(addPanelWrapper)
+    }
+
+    /**
+     * Clear button of the add/search panel (wired when loadAddModel is provided):
+     * RELOAD bo/add, rebuild the panel from the fresh model (fields back to their
+     * config defaults) and reload the list with the resulting default where.
+     */
+    async function clearAddPanel() {
+        const epoch = ++panelEpoch
+        if (loadAddModel) {
+            try {
+                addModel = await loadAddModel()
+                mergeModelTranslations(addModel)
+            } catch (e) {
+                // Keep the current model: Clear still resets the fields below
+                console.error("[bo2] bo/add reload failed:", e.message)
+            }
+        }
+        if (epoch !== panelEpoch) return // panel switched while loading
+        buildAddPanel() // fresh panel = fields at their (fresh) config defaults
+        await showAddPanel() // re-attach the new wrapper
+        // Reload the list with the default where of the fresh panel
+        const panel = getAddPanel()
+        if (panel && panel._mergedProps) {
+            const kw = panel.querySelector("#bo-search-keyword")
+            const values = collectSearchValues(panel, panel._mergedProps)
+            if (kw) values.__keyword = kw.value
+            refetch({ where: buildWhere(values, panel._mergedProps, panel) })
+        } else {
+            refetch({ where: "" })
+        }
+    }
+
     function showCard(row) {
+        ++panelEpoch
         rightPanel.classList.add("bo-wide")
         setWide(true)
-        rightPanel.innerHTML = ""
+        clearRightPanel()
         listView.setActiveRow(row.id) // persist highlight until close
         cardViewInstance = createCardView({
             cardModel,
@@ -585,11 +750,24 @@ export function renderBoPage(viewModel, options = {}) {
             onClose: () => { listView.setActiveRow(null); showAddPanel() },
             t,
             onEdit: async (r) => {
+                const epoch = panelEpoch
+                // bo/form is loaded when the form opens: fresh config each time.
+                if (loadFormModel) {
+                    try {
+                        formModel = await loadFormModel()
+                        mergeModelTranslations(formModel)
+                    } catch (e) {
+                        console.error("[bo2] bo/form load failed:", e.message)
+                        return
+                    }
+                    if (epoch !== panelEpoch) return // panel switched while loading
+                }
+                const fm = formModel || {}
                 // The form fetches the full row from core/v1 (the list row only has list columns)
                 let fullRow = r
-                const entity = formModel.entity || listModel.entity
+                const entity = fm.entity || listModel.entity
                 if (entity && r.id != null) {
-                    const cols = [...new Set(["id", ...Object.keys(formModel.properties || {})])].join(",")
+                    const cols = [...new Set(["id", ...Object.keys(fm.properties || {})])].join(",")
                     const res = await fetch(`/core/v1/${entity}/${r.id}?columns=${cols}`, { credentials: "include" })
                     if (res.ok) {
                         const data = await res.json()
@@ -597,7 +775,7 @@ export function renderBoPage(viewModel, options = {}) {
                     }
                     // Prefill linkEntity fields (ex. group_id/module_id) from the link tables,
                     // so saving the form without touching them does not wipe existing links
-                    const linkSpecs = (formModel.post && formModel.post.body && formModel.post.body.links) || {}
+                    const linkSpecs = (fm.post && fm.post.body && fm.post.body.links) || {}
                     for (const [linkEntity, spec] of Object.entries(linkSpecs)) {
                         const from = spec.from || spec.key
                         const lres = await fetch(`/core/v1/${linkEntity}?columns=${spec.key}&where=${spec.fk}:${r.id}`, { credentials: "include" })
@@ -609,14 +787,14 @@ export function renderBoPage(viewModel, options = {}) {
                     }
                 }
                 openFormView({
-                    formModel,
+                    formModel: fm,
                     row: fullRow,
                     t,
                     onSubmit: async (values) => {
-                        const entity = formModel.post?.entity || formModel.entity || listModel.entity
+                        const submitEntity = fm.post?.entity || fm.entity || listModel.entity
                         try {
-                            await persistForm({ post: formModel.post, fallbackEntity: entity, id: r.id, values })
-                            onAction("update", { entity, id: r.id, values })
+                            await persistForm({ post: fm.post, fallbackEntity: submitEntity, id: r.id, values, props: fm.properties })
+                            onAction("update", { entity: submitEntity, id: r.id, values })
                             return true
                         } catch (e) {
                             console.error("[bo2] update failed:", e.message)
@@ -629,15 +807,51 @@ export function renderBoPage(viewModel, options = {}) {
         rightPanel.appendChild(cardViewInstance.el)
     }
 
-    function showGroupActions(selectedIds) {
+    /**
+     * Clears a group form field value, handling both native inputs and FL-UI widget hosts.
+     * Used when the group checkbox is unchecked: the property must be group-erased
+     * (sent as empty) rather than kept as-is.
+     */
+    function clearGroupField(key, container) {
+        const host = container.querySelector(`#field-${key}`)
+        if (!host) return
+        if (host._flDatepicker) { host._flDatepicker.value = ""; return }
+        if (host._flTimepicker) { host._flTimepicker.value = ""; return }
+        if (host._flAutocomplete) { host._flAutocomplete.value = ""; return }
+        if (host._flMulti) { host._flMulti.value = []; return }
+        if (host._flVector) { host._flVector.value = []; return }
+        if (host.tagName === "SELECT" || host.tagName === "INPUT" || host.tagName === "TEXTAREA") {
+            host.value = ""
+            host.dispatchEvent(new Event("change", { bubbles: true }))
+        }
+    }
+
+    async function showGroupActions(selectedIds) {
         if (selectedIds.length === 0) {
+            // Panel closing: invalidate the cached bo/group so the next opening
+            // reloads it fresh.
+            groupModelCache = null
             showAddPanel()
             return
         }
+        const epoch = ++panelEpoch
+        let groupModel = groupModelCache
+        if (!groupModel && loadGroupModel) {
+            // Panel opening: load bo/group once per opening (deduped while in flight)
+            if (!groupModelPromise) {
+                groupModelPromise = loadGroupModel()
+                    .then((m) => { groupModelCache = m; mergeModelTranslations(m); return m })
+                    .catch((e) => { console.error("[bo2] bo/group load failed:", e.message); return null })
+                    .finally(() => { groupModelPromise = null })
+            }
+            groupModel = await groupModelPromise
+            if (epoch !== panelEpoch) return // panel switched while loading
+            if (!groupModel) { showAddPanel(); return } // load failed: back to add panel
+        }
+        if (!groupModel) groupModel = viewModel.group || {} // no loader: initial viewModel (demo)
         rightPanel.classList.add("bo-wide")
         setWide(true)
-        rightPanel.innerHTML = ""
-        const groupModel = viewModel.group || {}
+        clearRightPanel()
         // Same card + block layout as the global actions panel (bo2/global):
         // each action is its own block separated by <hr>, buttons shrink to content
         const card = h("div", { class: "bo-global-card" })
@@ -661,10 +875,22 @@ export function renderBoPage(viewModel, options = {}) {
 
         // POST/DELETE one row per selected id, values mapped from post.body.rows:
         // "matchingRow" -> the selected row id, "form" -> the group form field value
-        async function runGroupPost(tab) {
+        // Only form fields whose group checkbox is checked are sent (V1 flGroupCheck
+        // mechanism): unchecked fields are excluded so the property is not group-modified.
+        // A checked checkbox with an empty field group-erases the property.
+        async function runGroupPost(tab, formEl) {
             const post = tab.post
             let values = {}
-            if (tab.form && tab.form.length) values = collectSearchValues(panel, panel._mergedProps || {})
+            if (tab.form && tab.form.length) {
+                values = collectSearchValues(panel, panel._mergedProps || {})
+                // Drop values for fields whose group checkbox exists and is unchecked
+                if (formEl) {
+                    for (const key2 of tab.form) {
+                        const check = formEl.querySelector(`.bo-group-check[data-prop="${key2}"]`)
+                        if (check && !check.checked) delete values[key2]
+                    }
+                }
+            }
             // date JJ/MM/AAAA -> ISO, like persistForm
             for (const [k, v] of Object.entries(values)) {
                 if (typeof v === "string") {
@@ -731,15 +957,18 @@ export function renderBoPage(viewModel, options = {}) {
                 }
                 res = await fetch(url, { method: post.method || "POST", credentials: "include", body: fd })
             } else {
+                const extraKeys = Object.fromEntries(Object.entries(post.body || {}).filter(([k]) => k !== "rows" && k !== "file"))
+                const hasExtraKeys = Object.keys(extraKeys).length > 0
+                // Body format depends on the target endpoint (V1 postHandler convention):
+                // - postAction (POST core/v1/:entity) reads req.body as a bare rows array
+                // - deleteAction (DELETE core/v1/:entity) reads req.body.rows
+                // - other endpoints (ex. bo/securedForm) read req.body.rows + extra keys (link)
+                const bareArray = !hasExtraKeys && post.method !== "DELETE" && post.controller === "core" && post.action === "v1"
                 res = await fetch(url, {
                     method: post.method || "POST",
                     credentials: "include",
                     headers: { "Content-Type": "application/json" },
-                    // rows + autres clés du body (ex. link pour securedForm)
-                    body: JSON.stringify({
-                        rows,
-                        ...Object.fromEntries(Object.entries(post.body || {}).filter(([k]) => k !== "rows" && k !== "file")),
-                    }),
+                    body: bareArray ? JSON.stringify(rows) : JSON.stringify({ rows, ...extraKeys }),
                 })
             }
             if (!res.ok) throw new Error(`${post.method} ${url} -> ${res.status}`)
@@ -749,10 +978,10 @@ export function renderBoPage(viewModel, options = {}) {
         const tabButtons = []
         // Run a group action: disable all tab buttons while the request is in flight,
         // then re-enable them, reset this action's form and show a success/error toast
-        const runAndNotify = async (tab, rebuildForm) => {
+        const runAndNotify = async (tab, rebuildForm, formEl) => {
             tabButtons.forEach((b) => { b.disabled = true })
             try {
-                await runGroupPost(tab)
+                await runGroupPost(tab, formEl)
                 toast(t("requestRegistered", "Request registered"), "success")
             } catch (e) {
                 console.error("[bo2] group action failed:", e.message)
@@ -762,15 +991,211 @@ export function renderBoPage(viewModel, options = {}) {
                 if (rebuildForm) rebuildForm()
             }
         }
+        /**
+         * Renders the "link upsert" aspect (explicit tab.links declaration, see
+         * detectLinkUpsert): one badge per existing link over the selected rows
+         * (union), each with an active x marking it for deletion, plus an
+         * autocompleted input adding new link badges. The client forces the
+         * /core/v1/<links.entity> route: GET loads the existing links, and the
+         * button sends the delta — DELETE (link row ids of x-marked badges) then
+         * POST (one link row per added badge x selected row, skipping rows already
+         * linked). Re-picking an x-marked badge in the input cancels its removal.
+         */
+        function renderLinkUpsertAspect(block, tab, aspect) {
+            const { propKey, def, entity, fkCol, keyCol } = aspect
+            const url = `/core/v1/${entity}` // route forced by the client
+            const label = tab.label || propKey
+            const cls = tab.class === "danger" ? "btn-danger" : "btn-warning"
+
+            // Badge state: existing links (union over the selected rows), x-marked
+            // removals and newly added badges
+            const existing = new Map() // groupId -> { label, links: [{ rowId, linkId }] }
+            const removed = new Set()  // groupIds marked for deletion
+            const added = new Map()    // groupId -> label
+            let loaded = false
+
+            const stripBrackets = (s) => String(s).replace(/^\[/, "").replace(/\]$/, "")
+            const labelOf = (gid) => {
+                const mod = def.modalities && def.modalities[String(gid)]
+                return stripBrackets(mod ? mod.label : String(gid))
+            }
+
+            const badgesEl = h("div", { class: "bo-link-badges" })
+            const formEl = h("div", { class: "bo-group-form", style: "width:100%;" }, [badgesEl])
+            block.appendChild(formEl)
+
+            const btn = h("button", {
+                class: `btn ${cls} btn-sm`,
+                style: "margin-top:.5rem;",
+                textContent: `${label} (${selectedIds.length})`,
+                disabled: true,
+            })
+            tabButtons.push(btn)
+            block.appendChild(btn)
+
+            const syncBtn = () => { btn.disabled = !loaded || (removed.size === 0 && added.size === 0) }
+
+            const renderBadges = () => {
+                badgesEl.innerHTML = ""
+                const kept = [...existing.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label))
+                for (const [gid, info] of kept) {
+                    const isRemoved = removed.has(gid)
+                    badgesEl.appendChild(h("span", {
+                        class: `bo-badge${isRemoved ? " bo-badge-removed" : ""}`,
+                        "data-id": gid,
+                        title: isRemoved ? t("cancelRemoval", "Annuler la suppression") : t("markRemoval", "Marquer pour suppression"),
+                    }, [
+                        h("span", { class: "bo-badge-label", textContent: info.label }),
+                        h("button", {
+                            type: "button",
+                            class: "bo-badge-x",
+                            textContent: "✕",
+                            onClick: () => {
+                                if (removed.has(gid)) removed.delete(gid)
+                                else removed.add(gid)
+                                renderBadges()
+                                syncBtn()
+                            },
+                        }),
+                    ]))
+                }
+                for (const [gid, lbl] of [...added.entries()].sort((a, b) => a[1].localeCompare(b[1]))) {
+                    badgesEl.appendChild(h("span", { class: "bo-badge bo-badge-added", "data-id": gid }, [
+                        h("span", { class: "bo-badge-label", textContent: lbl }),
+                        h("button", {
+                            type: "button",
+                            class: "bo-badge-x",
+                            textContent: "✕",
+                            title: t("cancelAdd", "Annuler l'ajout"),
+                            onClick: () => { added.delete(gid); renderBadges(); syncBtn() },
+                        }),
+                    ]))
+                }
+            }
+
+            // Autocompleted input to add a new link badge (ex. pick a group)
+            const addHost = h("div", { class: "bo-link-add", id: `field-${propKey}-add` })
+            formEl.appendChild(addHost)
+            if (window.flAutocomplete && def.entity) {
+                const cols = (def.columns || ["id", "name"]).join(",")
+                const order = Object.entries(def.order || {}).map(([k, v]) => (String(v).toLowerCase() === "desc" ? `-${k}` : k)).join(",")
+                const labelKey = (def.format && def.format[1]) || (def.columns && def.columns[1]) || "name"
+                const ac = window.flAutocomplete(addHost, {
+                    url: `/core/v1/${def.entity}?columns=${cols}${order ? `&order=${order}` : ""}`,
+                    labelKey,
+                })
+                addHost._flAutocomplete = ac
+                const addInput = addHost.querySelector("input")
+                if (addInput) addInput.placeholder = def.label || propKey
+                addHost.addEventListener("change", () => {
+                    const gid = ac.value
+                    if (gid == null || gid === "") return
+                    const input = addHost.querySelector("input")
+                    const lbl = stripBrackets((input && input.value) || labelOf(gid))
+                    ac.value = "" // reset the input after each pick
+                    const id = String(gid)
+                    if (added.has(id)) return
+                    if (existing.has(id)) {
+                        // Re-picking an x-marked badge cancels its removal
+                        if (removed.has(id)) { removed.delete(id); renderBadges(); syncBtn() }
+                        return
+                    }
+                    added.set(id, lbl)
+                    renderBadges()
+                    syncBtn()
+                })
+            }
+
+            // Fresh links of the selected rows (the viewModel config rows may be stale)
+            const loadLinks = async () => {
+                const ids = selectedIds.map(String).join(",")
+                const where = encodeURIComponent(`${fkCol}:in,${ids}`)
+                const res = await fetch(`${url}?columns=id,${fkCol},${keyCol}&where=${where}`, { credentials: "include" })
+                if (!res.ok) throw new Error(`GET ${url} links -> ${res.status}`)
+                const data = await res.json()
+                const rows = Array.isArray(data) ? data : (data.rows || [])
+                existing.clear()
+                for (const r of rows) {
+                    const gid = String(r[keyCol])
+                    if (!existing.has(gid)) existing.set(gid, { label: labelOf(gid), links: [] })
+                    existing.get(gid).links.push({ rowId: String(r[fkCol]), linkId: r.id })
+                }
+                loaded = true
+                renderBadges()
+                syncBtn()
+            }
+            loadLinks().catch((e) => {
+                console.error("[bo2] link upsert load failed:", e.message)
+                toast(`${t("error", "Error")}: ${e.message}`, "error")
+            })
+
+            btn.addEventListener("click", async () => {
+                tabButtons.forEach((b) => { b.disabled = true })
+                try {
+                    // Deletes: link row ids of the x-marked badges over the selected rows
+                    const deleteIds = []
+                    for (const gid of removed) {
+                        const info = existing.get(gid)
+                        if (info) for (const l of info.links) deleteIds.push(l.linkId)
+                    }
+                    if (deleteIds.length) {
+                        const res = await fetch(url, {
+                            method: "DELETE",
+                            credentials: "include",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ rows: deleteIds.map((id) => ({ id })) }),
+                        })
+                        if (!res.ok) throw new Error(`DELETE ${url} -> ${res.status}`)
+                    }
+                    // Inserts: one link row per added badge x selected row, skipping
+                    // rows already actively linked to that badge
+                    const rows = []
+                    for (const gid of added.keys()) {
+                        for (const rowId of selectedIds) {
+                            const info = existing.get(gid)
+                            const already = info && !removed.has(gid) && info.links.some((l) => l.rowId === String(rowId))
+                            if (!already) rows.push({ [fkCol]: rowId, [keyCol]: gid })
+                        }
+                    }
+                    if (rows.length) {
+                        const res = await fetch(url, {
+                            method: "POST",
+                            credentials: "include",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(rows),
+                        })
+                        if (!res.ok) throw new Error(`POST ${url} -> ${res.status}`)
+                    }
+                    toast(t("requestRegistered", "Request registered"), "success")
+                    await refetch()
+                    showGroupActions(selectedIds) // rebuild the panel on fresh links
+                } catch (e) {
+                    console.error("[bo2] link upsert failed:", e.message)
+                    toast(`${t("error", "Error")}: ${e.message}`, "error")
+                    tabButtons.forEach((b) => { b.disabled = false })
+                    syncBtn()
+                }
+            })
+        }
+
         let firstTab = true
         for (const [key, tab] of Object.entries(groupModel.tabs || {})) {
             if (!isAllowed(acl, "group", userRole)) continue
             const post = tab.post
-            if (!post) continue
+            // Link upsert aspect (explicit tab.links declaration): no post needed,
+            // the client forces the /core/v1/<links.entity> route (GET/POST/DELETE)
+            const linkAspect = detectLinkUpsert(tab, groupModel)
+            if (!post && !linkAspect) continue
             if (!firstTab) panel.appendChild(h("hr", { class: "bo-global-sep" }))
             firstTab = false
             const block = h("div", { class: "bo-global-action" })
             panel.appendChild(block)
+
+            if (linkAspect) {
+                renderLinkUpsertAspect(block, tab, linkAspect)
+                continue
+            }
+
             const label = post.label || key
             const cls = post.class === "danger" ? "btn-danger" : "btn-warning"
 
@@ -802,7 +1227,49 @@ export function renderBoPage(viewModel, options = {}) {
                         if (!def.type) continue
                         const initial = def.type === "hidden" && def.value != null ? def.value : ""
                         const fieldEl = renderProperty(key2, def, "form", initial, {}, t)
-                        if (fieldEl instanceof HTMLElement) formEl.appendChild(fieldEl)
+                        if (!(fieldEl instanceof HTMLElement)) continue
+
+                        // V1 flGroupCheck mechanism: a checkbox in front of each non-required
+                        // field. Checked = the property is group-modified (with the field value,
+                        // or empty to group-erase). Unchecked = property left untouched.
+                        // The checkbox auto-checks when the field changes; unchecking clears the field.
+                        const hasCheck = !def.required && def.type !== "hidden" && def.type !== "file" && def.type !== "link"
+                        if (!hasCheck) {
+                            formEl.appendChild(fieldEl)
+                            continue
+                        }
+                        const check = h("input", {
+                            type: "checkbox",
+                            class: "form-check-input bo-group-check",
+                            "data-prop": key2,
+                            "aria-label": t("keepPreviousValue", "Keep previous value"),
+                            style: "flex-shrink:0;margin-top:.45rem;",
+                        })
+                        const wrapper = h("div", {
+                            class: "bo-group-field",
+                            style: "display:flex;align-items:flex-start;gap:.5rem;",
+                        }, [
+                            check,
+                            h("div", { style: "flex:1;min-width:0;" }, [fieldEl]),
+                        ])
+                        formEl.appendChild(wrapper)
+
+                        // Auto-check the checkbox when the field value changes.
+                        // Widget hosts (datepicker, timepicker, multiselect, autocomplete)
+                        // dispatch bubbling change/input events on #field-<key>.
+                        let suppressAutoCheck = false
+                        const host = fieldEl.querySelector(`#field-${key2}`) || fieldEl
+                        const autoCheck = () => { if (!suppressAutoCheck) check.checked = true }
+                        host.addEventListener("change", autoCheck)
+                        host.addEventListener("input", autoCheck)
+
+                        // Unchecking the checkbox clears the field value (group-erase).
+                        check.addEventListener("change", () => {
+                            if (check.checked) return
+                            suppressAutoCheck = true
+                            clearGroupField(key2, formEl)
+                            suppressAutoCheck = false
+                        })
                     }
                     panel._mergedProps = mergedProps
                     initWidgets(mergedProps, formEl)
@@ -827,7 +1294,7 @@ export function renderBoPage(viewModel, options = {}) {
                         }
                         confirm = false
                         btn.textContent = `${label} (${selectedIds.length})`
-                        await runAndNotify(tab, buildForm)
+                        await runAndNotify(tab, buildForm, formEl)
                     },
                 })
                 tabButtons.push(btn)
@@ -863,12 +1330,14 @@ export function renderBoPage(viewModel, options = {}) {
     // action "v1" -> body is the row array (+ ?id= for update); other actions (ex. "transaction")
     // -> body is post.body with rows replaced by [row]. Then refresh the list.
     // Dates are sent JJ/MM/AAAA by the pickers -> converted to ISO.
-    async function persistForm({ post = null, fallbackEntity = null, id = null, values }) {
+    async function persistForm({ post = null, fallbackEntity = null, id = null, values, props = null }) {
         const cfg = post || { method: "POST", controller: "core", action: "v1", entity: fallbackEntity || listModel.entity }
-        const props = formModel.properties || {}
+        // Property defs for date conversion: explicit props (fresh add/form model)
+        // first, then the last loaded form model.
+        const defs = props || (formModel && formModel.properties) || {}
         const row = {}
         for (const [k, v] of Object.entries(values || {})) {
-            const def = props[k] || {}
+            const def = defs[k] || {}
             if (def.type === "date" && typeof v === "string") {
                 const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
                 row[k] = m ? `${m[3]}-${m[2]}-${m[1]}` : v
@@ -888,7 +1357,7 @@ export function renderBoPage(viewModel, options = {}) {
             const mapping = (cfg.body && cfg.body.row) || {}
             for (const [dbCol, formField] of Object.entries(mapping)) {
                 let v = values[formField] != null ? values[formField] : row[formField]
-                if (props[formField] && props[formField].type === "date" && typeof v === "string") {
+                if (defs[formField] && defs[formField].type === "date" && typeof v === "string") {
                     const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
                     v = m ? `${m[3]}-${m[2]}-${m[1]}` : v
                 }
@@ -925,27 +1394,43 @@ export function renderBoPage(viewModel, options = {}) {
         : ""
 
     // Current query state (where / order / limit) — refetched server-side on sort,
-    // refresh, clear and load-more
+    // refresh, clear and load-more. The initial where is set by initPage once
+    // bo/add is loaded (computeInitialWhere needs the add model).
     const limitParam = listModel.params && listModel.params.limit
     const initialLimit = !limitParam ? 1000
         : typeof limitParam === "number" ? limitParam
             : (limitParam.md || 1000)
-    const query = { where: computeInitialWhere(addModel), order: orderToString(orderParam || {}), limit: initialLimit }
+    const query = { where: "", order: orderToString(orderParam || {}), limit: initialLimit }
 
     let listView = null
 
-    // Server-side refetch of the list with the current query (merged with partial updates)
+    // Server-side refetch of the list with the current query (merged with partial updates).
+    // bo/list is reloaded alongside the rows (when reloadListModel is provided):
+    // vector/link properties (modalities, rows[].links) are computed server-side
+    // by bo/list and would otherwise stay stale after group link upserts or
+    // other users' inputs. A bo/list failure must not break the list refresh.
     let currentRows = rows
-    async function refetch(partial = {}) {
+    async function refetch(partial = {}, { reloadList = true } = {}) {
         if (!onQuery) return
         Object.assign(query, partial)
+        const freshListPromise = reloadList && reloadListModel
+            ? reloadListModel().catch((e) => { console.warn("[bo2] bo/list reload failed:", e.message); return null })
+            : null
         const newRows = await onQuery({ ...query })
         currentRows = newRows
+        if (freshListPromise) {
+            const freshList = await freshListPromise
+            if (freshList) {
+                const freshProperties = listProperties(freshList)
+                if (listView) listView.setProperties(freshProperties)
+                if (calView && calView.setProperties) calView.setProperties(freshProperties)
+            }
+        }
         if (listView) listView.setRows(newRows, query.limit)
         if (calView) {
             calView.setRows(newRows)
             // Keep the calendar on the current search date (add panel), not on its own nav date
-            const panel = rightPanel.querySelector(".bo-add-panel")
+            const panel = getAddPanel()
             const dfHost = panel && panel.querySelector("[data-fl-dateframe]")
             const searchDate = dfHost && dfHost._dateFrame ? dfHost._dateFrame.date : null
             if (searchDate) calView.setDate(searchDate)
@@ -959,14 +1444,15 @@ export function renderBoPage(viewModel, options = {}) {
         limitParam,
         limit: 1000,
         onOpenCard: (row) => showCard(row),
-        onSelectionChange: (ids) => showGroupActions(ids),
+        onSelectionChange: (ids) => { showGroupActions(ids).catch((e) => console.error("[bo2] group panel failed:", e)) },
         // Header click = fetch with order (not a local sort)
         onSort: onQuery ? ({ key, dir }) => refetch({ order: `${dir === "desc" ? "-" : ""}${key}` }) : null,
         // Footer ellipsis = refetch current query with doubled limit
         onLoadMore: onQuery ? () => refetch({ limit: query.limit * 2 }) : null,
         // Current add-panel search date (drives the list group highlight/scroll)
         getSearchDate: () => {
-            const host = rightPanel.querySelector("[data-fl-dateframe]")
+            const panel = getAddPanel()
+            const host = panel && panel.querySelector("[data-fl-dateframe]")
             return host && host._dateFrame ? host._dateFrame.date : null
         },
         // Planning conflict detection (list params.consistency.conflictResources),
@@ -993,7 +1479,7 @@ export function renderBoPage(viewModel, options = {}) {
             calendarView: listModel.params.calendarView,
             // calendar prev/next/today/date: sync the add-panel search date, then refresh list + calendar
             onNavigate: (d) => {
-                const panel = rightPanel.querySelector(".bo-add-panel")
+                const panel = getAddPanel()
                 const dfHost = panel && panel.querySelector("[data-fl-dateframe]")
                 if (dfHost && dfHost._dateFrameSetDate) dfHost._dateFrameSetDate(d)
                 if (panel && panel._mergedProps) {
@@ -1045,8 +1531,16 @@ export function renderBoPage(viewModel, options = {}) {
         setViewMode(viewMode === "cal" ? "cal" : "liste")
     }
 
-    // Initial right panel = add/search form
-    showAddPanel()
+    // Initial load: the add/search panel opens first (loading bo/add lazily at
+    // its opening), then the initial rows are fetched with the config default
+    // where (computeInitialWhere needs the add model). bo/list is not reloaded
+    // here: the host page fetched it for the initial render.
+    async function initPage() {
+        await showAddPanel()
+        query.where = computeInitialWhere(addModel || {})
+        await refetch({}, { reloadList: false })
+    }
+    initPage().catch((e) => console.error("[bo2] init failed:", e))
 
     return page
 }

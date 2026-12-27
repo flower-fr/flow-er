@@ -4,8 +4,13 @@
  * from the list DOM), so the calendar always matches the current query result.
  *
  * Row fields used: start_date (ISO), start_time (HH:MM[:SS]), duration (min),
- * program_name, module_name, type, teacher_name, group_name|group_id, room_name|room,
- * video_link. Slot click opens the card (same action as the list magnifier).
+ * place_name, program_name, module_name, type, teacher_name, group_name|group_id,
+ * room_name|room, video_link. The slot line reads "campus - program - level - groups":
+ * the linked groups' short name (cours_group.name via the group_id linkEntity rows,
+ * ex. "SP1", "A", "S1") is appended when the name column is fetched by the viewModel,
+ * with no complementary display otherwise (the group identifier or raw id would be
+ * redundant with the program name). Slot click opens the card (same action as the
+ * list magnifier).
  *
  * Styling lives in styles.css (.bo-cal*) and uses the FL-UI theme variables, so
  * light/dark follow the global [data-mode] automatically.
@@ -147,19 +152,31 @@ export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}
     // Strip surrounding [ ] from a group name at display time
     const cleanGroup = (s) => String(s || "").replace(/^\[/, "").replace(/\]$/, "")
 
+    // Rows of a linkEntity property config linked to the given row
+    // (ex. the cours_group rows linked to a cours_period via cours_period_group)
+    const linkedRowsOf = (def, row) => {
+        if (!def || !def.linkEntity || !def.rows || !row || row.id == null) return []
+        const rowsArr = Array.isArray(def.rows) ? def.rows : Object.values(def.rows)
+        return rowsArr.filter((r) => Array.isArray(r.links) && r.links.some((l) => l.fk === row.id))
+    }
+
     // Extract a slot from a row; null when the row has no date
     function slotOf(row) {
         const dateStr = String(row.start_date || "").slice(0, 10) || String(row.time_slot || "").slice(0, 10)
         if (!/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return null
         const tm = String(row.start_time || "00:00:00").match(/(\d{2}):(\d{2})/)
-        // groups / rooms via linkEntity config (cours_period_group / cours_period_room)
-        const groups = linkedNames(properties.group_id, row).map(cleanGroup).filter(Boolean).join(", ")
-            || cleanGroup(row.group_name || row.group_id || "")
-        // Group line = program_name - level (tiret) ; la matière (name) est affichée à part, en valeur
+        // groups via linkEntity config (cours_period_group): short group names only
+        // (cours_group.name, ex. "SP1", "A", "S1") when the name column is fetched by
+        // the viewModel; no complementary display otherwise (the group identifier
+        // or raw id would be redundant with the program name)
+        const groupDef = properties.group_id
+        const groups = linkedRowsOf(groupDef, row).map((r) => cleanGroup(r.name)).filter(Boolean).join(", ")
+        // Slot line = campus - program_name - level - group names (tirets) ;
+        // la matière (name) est affichée à part, en valeur
         const levelDef = properties.level || {}
         const levelLabel = (levelDef.modalities && levelDef.modalities[String(row.level)] && levelDef.modalities[String(row.level)].label)
             || (row.level != null && row.level !== "" ? String(row.level) : "")
-        const label = [row.program_name, levelLabel].filter(Boolean).join(" - ")
+        const label = [row.place_name, row.program_name, levelLabel, groups].filter(Boolean).join(" - ")
         return {
             row,
             dateStr,
@@ -328,6 +345,12 @@ export function createCalendarView({ t = (k, f) => f || k, onOpenCard = () => {}
         navEl: nav, // the engine moves the Liste/Calendrier switch here in calendar mode
         setRows(newRows) {
             rows = newRows || []
+            render()
+        },
+        // Refresh the property definitions (ex. after a bo/list reload): event
+        // labels resolve link names via linkedNames(properties.<key>, row).
+        setProperties(newProperties) {
+            properties = newProperties || {}
             render()
         },
         // Move the calendar to a reference date (string JJ/MM/AAAA or ISO, or Date)

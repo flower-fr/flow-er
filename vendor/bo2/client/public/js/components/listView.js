@@ -576,6 +576,14 @@ export function createListView(config) {
             activeRowId = id
             renderBody()
         },
+        // Refresh the property definitions (ex. after a bo/list reload): link/vector
+        // cells resolve their labels from def.rows / def.modalities computed
+        // server-side by bo/list. Note: sort key and grouping are resolved at
+        // creation and are NOT re-derived here.
+        setProperties(newProperties) {
+            properties = newProperties || {}
+            render()
+        },
         refresh: render,
         // Re-center on the group of the current search date (used when switching back to list view)
         scrollToCurrent() {

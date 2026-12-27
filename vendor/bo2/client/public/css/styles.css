@@ -538,6 +538,77 @@
   width: 100%;
 }
 
+/* Group action form: checkbox in front of each field (V1 flGroupCheck mechanism).
+   The checkbox auto-checks on field change; unchecking clears the field (group-erase). */
+.bo-group-field {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  width: 100%;
+  margin-bottom: .35rem;
+}
+.bo-group-field .bo-group-check {
+  flex-shrink: 0;
+  margin-top: .45rem;
+  cursor: pointer;
+}
+.bo-group-field > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Link upsert aspect (bo2/group): badges of existing links over the selected rows.
+   Each badge has an active x; x-marked badges are struck through (pending delete),
+   newly added badges use the primary tint. */
+.bo-link-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  width: 100%;
+  margin-bottom: .35rem;
+}
+.bo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .72rem;
+  font-weight: 600;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.bo-badge-added {
+  background: var(--fl-primary);
+  border-color: var(--fl-primary);
+  color: #fff;
+}
+.bo-badge-removed {
+  opacity: .55;
+}
+.bo-badge-removed .bo-badge-label {
+  text-decoration: line-through;
+}
+.bo-badge-x {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: .7rem;
+  line-height: 1;
+  padding: 0 .1rem;
+  cursor: pointer;
+  opacity: .7;
+}
+.bo-badge-x:hover {
+  opacity: 1;
+  color: var(--fl-danger);
+}
+.bo-link-add {
+  position: relative;
+  width: 100%;
+}
+
 /* Dark mode: force native checkbox appearance to dark scheme */
 [data-mode="dark"] {
   color-scheme: dark;

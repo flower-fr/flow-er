@@ -13,7 +13,7 @@ import { usersView } from "./views/users.js?v=110"
 import { productsView } from "./views/products.js?v=110"
 import { ordersView } from "./views/orders.js?v=110"
 import { settingsView } from "./views/settings.js?v=110"
-import { renderBoPage, computeInitialWhere } from "./core/engine.js?v=119"
+import { renderBoPage } from "./core/engine.js?v=127"
 import { listProperties } from "./core/propertyRenderer.js?v=115"
 import { layout } from "./components/layout.js?v=110"
 import { renderBoNavbar } from "./components/navbar.js?v=110"
@@ -166,7 +166,9 @@ async function boIndexView(params) {
     const entity = q.get("entity") || "subscription"
     const view = q.get("view") || "default"
 
-    const actions = ["list", "add", "card", "form", "group", "global", "acl"]
+    // Initial batch: list/card/global/acl only. bo/add, bo/group and bo/form are
+    // loaded LAZY by the engine when their panel opens (loaders below).
+    const actions = ["list", "card", "global", "acl"]
     const viewModel = {}
     for (const a of actions) {
         const res = await fetch(`/bo/${a}/${entity}?view=${view}`, { credentials: "include" })
@@ -216,16 +218,21 @@ async function boIndexView(params) {
         const rdata = rres.ok ? await rres.json() : []
         return Array.isArray(rdata) ? rdata : (rdata.rows || [])
     }
-    const limitParam = viewModel.list.params && viewModel.list.params.limit
-    const orderParam = viewModel.list.params && viewModel.list.params.order
-    const order = orderParam
-        ? Object.entries(orderParam).map(([k, dir]) => (dir === "desc" ? `-${k}` : k)).join(",")
-        : ""
-    const rows = await onQuery({
-        where: computeInitialWhere(viewModel.add),
-        order,
-        limit: (typeof limitParam === "number" ? limitParam : (limitParam && limitParam.md)) || 1000,
-    })
+    // Reload bo/list on every list refetch: vector/link properties (modalities,
+    // rows[].links) are computed server-side by bo/list and would otherwise
+    // stay stale after group link upserts or other users' inputs.
+    const reloadListModel = async () => {
+        const res = await fetch(`/bo/list/${entity}?view=${view}`, { credentials: "include" })
+        if (res.redirected || !res.ok) throw new Error(`bo/list/${entity} -> ${res.status}`)
+        return res.json()
+    }
+    // Lazy viewModel loaders: bo/add (panel opening + Clear), bo/group (group
+    // panel opening) and bo/form (form modal opening) are fetched on demand.
+    const loadViewModel = async (action) => {
+        const res = await fetch(`/bo/${action}/${entity}?view=${view}`, { credentials: "include" })
+        if (res.redirected || !res.ok) throw new Error(`bo/${action}/${entity} -> ${res.status}`)
+        return res.json()
+    }
 
     // Real navbar (also gives the user role for ACL)
     let navbarEl = null
@@ -244,11 +251,16 @@ async function boIndexView(params) {
         navbarEl = null
     }
 
+    // Initial rows are fetched by the engine (initPage) once bo/add is loaded,
+    // so the initial where can be computed from the fresh add model.
     const page = renderBoPage(viewModel, {
         userRole,
         consistencyRows,
-        rows,
         onQuery,
+        reloadListModel,
+        loadAddModel: () => loadViewModel("add"),
+        loadGroupModel: () => loadViewModel("group"),
+        loadFormModel: () => loadViewModel("form"),
         onAction: (action, payload) => console.log("[bo2] action:", action, payload),
     })
 
