@@ -128,7 +128,7 @@ function renderGlobalActions(globalModel, acl, userRole, container, ctx = {}) {
             // Plain link with %s placeholders resolved from action.params
             let href = action.value || "#"
             ;(action.params || []).forEach((p) => { href = href.replace("%s", p) })
-            block.appendChild(h("a", { class: `btn ${cls} btn-sm`, href, html: `${icon}${label}` }))
+            block.appendChild(h("a", { class: `btn ${cls} btn-sm`, href, target: "_blank", rel: "noopener", html: `${icon}${label}` }))
         } else {
             block.appendChild(h("button", {
                 class: `btn ${cls} btn-sm`,
