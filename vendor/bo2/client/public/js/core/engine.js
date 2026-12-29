@@ -22,6 +22,7 @@ import { createCardView } from "../components/cardView.js?v=110"
 import { openFormView } from "../components/formView.js?v=114"
 import { renderProperty, initWidgets, listProperties } from "./propertyRenderer.js?v=115"
 import { createT, mergeTranslations } from "./i18n.js?v=110"
+import computeScope from "./computeScope.js?v=2"
 import { toast } from "../components/toast.js?v=110"
 
 /**
@@ -478,6 +479,135 @@ function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd =
     // Required fields per layout config (declared before validateAdd uses it)
     const requiredKeys = keys.filter((k) => mergedProps[k] && mergedProps[k].required)
 
+    // --- Mass-add (planification en masse) setup ---
+    // When the add config declares "iterators", the add button creates one row
+    // per combination of iterator values (cartesian product), instead of a
+    // single row. Ported from bo V1 AddForm.triggerScopeChange / computeScope.
+    const iterators = addModel.iterators || []
+    const identifier = addModel.identifier || []
+    const isMassAdd = iterators.length > 0
+    // Calendar templates from dataSpecifiers (ex. place.calendar JSON per campus)
+    const calendars = (addModel.data && addModel.data.calendar) || null
+
+    // Scope state: computed cartesian product + existing rows (for dedup)
+    let scope = []
+    let existing = []
+
+    /**
+     * Fetches existing rows matching the identifier columns + current scope
+     * values, to filter out duplicates before creation (V1 retrieveExistingData).
+     */
+    async function retrieveExistingData() {
+        if (!identifier.length || !scope.length) return []
+        const entity = addModel.entity || (addModel.posts && addModel.posts.add && addModel.posts.add.entity)
+        if (!entity) return []
+        const filters = {}
+        const columns = []
+        const formValues = collectSearchValues(panel, mergedProps)
+        for (const propertyId of identifier) {
+            columns.push(propertyId)
+            const def = mergedProps[propertyId] || {}
+            const isIterator = iterators.includes(propertyId)
+            if (isIterator) {
+                // Iterator field: collect all distinct values from the scope -> "in" filter
+                const values = [...new Set(scope.map((e) => e[propertyId]).filter((v) => v != null && v !== ""))]
+                if (values.length) filters[propertyId] = `in,${values.join(",")}`
+                continue
+            }
+            if (def.type === "time") {
+                const val = formValues[propertyId]
+                if (val) filters[propertyId] = `startsWith,${val}`
+            } else if (def.type === "duration") {
+                const v = formValues[propertyId]
+                if (v != null && v !== "") filters[propertyId] = String(v)
+            } else {
+                // Non-iterator identifier: use the form value (constant across scope)
+                const v = formValues[propertyId]
+                if (v != null && v !== "" && !(Array.isArray(v) && !v.length)) {
+                    filters[propertyId] = Array.isArray(v) ? `in,${v.join(",")}` : String(v)
+                }
+            }
+        }
+        const where = Object.entries(filters).map(([k, v]) => `${k}:${v}`).join("|")
+        if (!where) return []
+        try {
+            const res = await fetch(`/core/v1/${entity}?where=${encodeURIComponent(where)}&columns=${columns.join(",")}`, { credentials: "include" })
+            if (!res.ok) return []
+            const data = await res.json()
+            return data.rows || []
+        } catch (e) {
+            console.warn("[bo2] retrieveExistingData failed:", e.message)
+            return []
+        }
+    }
+
+    /**
+     * Recomputes the scope (cartesian product of iterator values) and the
+     * existing rows, then updates the add button count badge.
+     * Equivalent of V1 AddForm.triggerScopeChange.
+     */
+    async function triggerScopeChange() {
+        if (!isMassAdd) return
+        scope = computeScope(iterators, mergedProps, panel, calendars)
+        existing = await retrieveExistingData()
+        updateAddButton()
+    }
+
+    /**
+     * Filters the scope to entries that do not already exist in the database.
+     * @returns {Object[]} Entries to create
+     */
+    /**
+     * Builds the full comparison row for a scope entry: iterator values from
+     * the entry + non-iterator identifier values from the form (constant
+     * across the scope). Used for duplicate detection against existing rows.
+     */
+    function buildComparisonRow(entry) {
+        const formValues = collectSearchValues(panel, mergedProps)
+        const row = { ...entry }
+        for (const propertyId of identifier) {
+            if (iterators.includes(propertyId)) continue // already in entry
+            const def = mergedProps[propertyId] || {}
+            let v = formValues[propertyId]
+            if (v == null || v === "") continue
+            if (def.type === "date" && typeof v === "string") {
+                const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+                if (m) v = `${m[3]}-${m[2]}-${m[1]}`
+            }
+            row[propertyId] = v
+        }
+        return row
+    }
+
+    /**
+     * Filters the scope to entries that do not already exist in the database.
+     * Compares on ALL identifier fields (iterator values from the scope entry
+     * + non-iterator values from the form), not just the scope entry keys.
+     * @returns {Object[]} Entries to create
+     */
+    function computeToAdd() {
+        if (!isMassAdd) return []
+        return scope.filter((entry) => {
+            const fullRow = buildComparisonRow(entry)
+            return !existing.some((row) => {
+                return identifier.every((key) => {
+                    const entryVal = fullRow[key]
+                    const rowVal = row[key]
+                    if (entryVal == null || rowVal == null) return true // skip unset
+                    const def = mergedProps[key] || {}
+                    if (def.type === "date") {
+                        return String(rowVal).slice(0, 10) === String(entryVal).slice(0, 10)
+                    }
+                    if (def.type === "time") {
+                        // row returns HH:MM:SS, form gives HH:MM
+                        return String(rowVal).slice(0, 5) === String(entryVal).slice(0, 5)
+                    }
+                    return String(rowVal) === String(entryVal)
+                })
+            })
+        })
+    }
+
     // --- input-group: [refresh] [clear] [add] ---
     const addLabel = t("add", (addModel.posts && addModel.posts.add && addModel.posts.add.label) || "Add")
     const refreshBtn = h("button", {
@@ -516,40 +646,109 @@ function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd =
             const values = collectSearchValues(panel, mergedProps)
             onSearch({ where: buildWhere(values, mergedProps, panel) })
             validateAdd()
+            triggerScopeChange()
         },
     })
+
+    // Add button label + count badge (mass-add mode)
+    const addCountSpan = h("span", { class: "fl-add-count", style: "margin-left:.35rem;" })
     const addBtn = h("button", {
         class: "btn btn-warning",
-        textContent: addLabel,
         disabled: true,
         onClick: async () => {
-            // Direct create: persist the search-panel values as a new row,
-            // without opening the modal form
             if (!onAdd) return
-            const kw = panel.querySelector("#bo-search-keyword")
-            const values = collectSearchValues(panel, mergedProps)
-            if (kw) values.__keyword = kw.value
             try {
-                await onAdd(values, mergedProps)
+                if (isMassAdd) {
+                    // Mass-add: create one row per scope entry (excluding existing)
+                    const toAdd = computeToAdd()
+                    if (!toAdd.length) return
+                    await onAdd(toAdd, mergedProps, { massAdd: true, scope, existing })
+                    // Recompute scope after creation (new rows now exist)
+                    await triggerScopeChange()
+                } else {
+                    // Single add: persist the search-panel values as one row
+                    const kw = panel.querySelector("#bo-search-keyword")
+                    const values = collectSearchValues(panel, mergedProps)
+                    if (kw) values.__keyword = kw.value
+                    await onAdd(values, mergedProps)
+                }
             } catch (e) {
                 console.error("[bo2] add failed:", e.message)
             }
         },
     })
+    addBtn.appendChild(document.createTextNode(addLabel))
+    addBtn.appendChild(addCountSpan)
 
     function markDirty() {
         refreshBtn.classList.remove("btn-outline-primary")
         refreshBtn.classList.add("btn-primary", "bo-btn-dirty")
         validateAdd()
+        triggerScopeChange()
     }
 
-    function validateAdd() {
+    function updateAddButton() {
         const values = collectSearchValues(panel, mergedProps)
-        const ok = requiredKeys.every((k) => {
+        const formComplete = requiredKeys.every((k) => {
             const v = values[k]
             return v != null && v !== "" && !(Array.isArray(v) && v.length === 0)
         })
-        addBtn.disabled = !ok
+        if (isMassAdd) {
+            const toAdd = computeToAdd()
+            addCountSpan.textContent = toAdd.length > 0 ? `(${toAdd.length})` : ""
+            addBtn.disabled = toAdd.length === 0 || !formComplete
+        } else {
+            const ok = requiredKeys.every((k) => {
+                const v = values[k]
+                return v != null && v !== "" && !(Array.isArray(v) && v.length === 0)
+            })
+            addBtn.disabled = !ok
+        }
+    }
+
+    function validateAdd() {
+        updateAddButton()
+    }
+
+    // Wire iterator fields to trigger scope recomputation on change.
+    // In mass-add mode, any change to an iterator field recomputes the scope.
+    if (isMassAdd) {
+        for (const key of iterators) {
+            const host = panel.querySelector(`#field-${key}`)
+            if (!host) continue
+            // The generic markDirty listener is already attached above; add a
+            // dedicated scope-change listener (debounced via microtask to
+            // coalesce rapid successive events from composite widgets).
+            let pending = false
+            const onIteratorChange = () => {
+                if (pending) return
+                pending = true
+                queueMicrotask(() => { pending = false; triggerScopeChange() })
+            }
+            host.addEventListener("change", onIteratorChange)
+            host.addEventListener("input", onIteratorChange)
+            // Composite widgets may dispatch on inner elements
+            host.querySelectorAll("input, select, textarea").forEach((el) => {
+                el.addEventListener("change", onIteratorChange)
+            })
+        }
+        // Also watch identifier fields that are not iterators (ex. start_time,
+        // duration) since they participate in the existing-row detection.
+        for (const key of identifier) {
+            if (iterators.includes(key)) continue
+            const host = panel.querySelector(`#field-${key}`)
+            if (!host) continue
+            let pending = false
+            const onIdentifierChange = () => {
+                if (pending) return
+                pending = true
+                queueMicrotask(() => { pending = false; triggerScopeChange() })
+            }
+            host.addEventListener("change", onIdentifierChange)
+            host.querySelectorAll("input, select, textarea").forEach((el) => {
+                el.addEventListener("change", onIdentifierChange)
+            })
+        }
     }
 
     // Re-validate on any field change (already wired via markDirty -> validateAdd)
@@ -557,7 +756,13 @@ function renderAddPanel(addModel, acl, userRole, container, onSearch, t, onAdd =
         refreshBtn, clearBtn, addBtn,
     ]))
     validateAdd()
+    // Initial scope computation (after widgets are initialized)
+    if (isMassAdd) {
+        // Defer to next tick so all async widget init (vector fetches) settles
+        setTimeout(() => triggerScopeChange(), 0)
+    }
     panel._mergedProps = mergedProps // lets the calendar navigation rebuild the where from the add panel
+    panel._triggerScopeChange = triggerScopeChange // exposed for external refresh (ex. after clear)
     container.appendChild(panel)
 }
 
@@ -639,12 +844,20 @@ export function renderBoPage(viewModel, options = {}) {
             // Refresh = rebuild query with the search where, keeping current order/limit
             // Clear = initial query (no where) but keeping the current (possibly extended) limit
             refetch({ where: where || "" })
-        }, t, async (values, props) => {
+        }, t, async (values, props, meta = {}) => {
             // Add form submit: persist through the add config post action (posts.add), then refresh the list
             const postCfg = (addModel.posts && addModel.posts.add) || addModel.post || null
             const entity = (postCfg && postCfg.entity) || addModel.entity || listModel.entity
-            await persistForm({ post: postCfg, fallbackEntity: entity, id: null, values, props })
-            onAction("add", { entity, values })
+            if (meta.massAdd && Array.isArray(values)) {
+                // Mass-add: values is an array of scope entries to create.
+                // Build the base row from posts.add.body (form fields + static
+                // values), then merge each scope entry (iterator values).
+                await persistMassAdd({ post: postCfg, fallbackEntity: entity, entries: values, props, panel: getAddPanel(), addModel })
+                onAction("add", { entity, values, massAdd: true, count: values.length })
+            } else {
+                await persistForm({ post: postCfg, fallbackEntity: entity, id: null, values, props })
+                onAction("add", { entity, values })
+            }
         }, loadAddModel ? clearAddPanel : null)
         // Global actions (export/import) below the add form
         const addPanel = addPanelWrapper.querySelector(".bo-add-panel")
@@ -1384,6 +1597,166 @@ export function renderBoPage(viewModel, options = {}) {
         })
         if (!res.ok) throw new Error(`${cfg.method || "POST"} ${url} -> ${res.status}`)
         await refetch()
+    }
+
+    /**
+     * Persists multiple rows at once (mass-add / planification en masse).
+     * Builds the base row from posts.add.body (form fields + static values),
+     * then merges each scope entry (iterator values: place_id, program_id,
+     * level, start_date, ...) into it. POSTs the full array to core/v1.
+     *
+     * Ported from bo V1 AddForm submit handler.
+     *
+     * @param {Object} args
+     * @param {Object} args.post - posts.add config ({ method, controller, action, entity, body })
+     * @param {string} args.fallbackEntity - Entity name fallback
+     * @param {Object[]} args.entries - Scope entries (cartesian product of iterators)
+     * @param {Object} args.props - Merged property definitions
+     * @param {HTMLElement} args.panel - The add/search panel (to read form values)
+     * @param {Object} args.addModel - The full add viewModel
+     */
+    async function persistMassAdd({ post = null, fallbackEntity = null, entries, props = null, panel, addModel }) {
+        const cfg = post || { method: "POST", controller: "core", action: "v1", entity: fallbackEntity || listModel.entity }
+        const defs = props || {}
+        const bodyMapping = (cfg.body || {})
+        const entity = cfg.entity || fallbackEntity || listModel.entity
+
+        // Collect current form values (for "form"-target properties in the body mapping)
+        const formValues = panel ? collectSearchValues(panel, defs) : {}
+
+        // Identify link properties (autocomplete/vector with linkEntity, ex. group_id, room_id)
+        // These are NOT sent in the main row POST; they are inserted into the link
+        // tables after the main rows are created.
+        const linkProps = {}
+        for (const [key, def] of Object.entries(defs)) {
+            if (def.linkEntity && def.linkId) {
+                linkProps[key] = def
+            }
+        }
+
+        // Build the base row from the body mapping (V1: "Build the request body"),
+        // EXCLUDING link properties (handled separately via link tables)
+        const baseRow = {}
+        for (const [propertyId, target] of Object.entries(bodyMapping)) {
+            if (linkProps[propertyId]) continue // skip link props
+            if (target !== "form") {
+                // Static value (ex. status: "new")
+                baseRow[propertyId] = target
+                continue
+            }
+            const def = defs[propertyId] || {}
+            let v = formValues[propertyId]
+            if (v == null || v === "") continue
+            if (def.type === "date" && typeof v === "string") {
+                const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+                v = m ? `${m[3]}-${m[2]}-${m[1]}` : v
+            }
+            baseRow[propertyId] = v
+        }
+
+        // Merge each scope entry with the base row, EXCLUDING link properties
+        // (they are handled separately via the link tables)
+        const rows = entries.map((entry) => {
+            const row = { ...baseRow }
+            for (const [key, value] of Object.entries(entry)) {
+                if (linkProps[key]) continue // skip link props in main row
+                row[key] = value
+            }
+            return row
+        })
+
+        if (!rows.length) return
+
+        const url = `/${cfg.controller}/${cfg.action}/${cfg.entity}`
+        let body
+        if (cfg.action === "transaction") {
+            body = JSON.stringify({ rows, steps: cfg.steps })
+        } else {
+            body = JSON.stringify(rows)
+        }
+
+        const res = await fetch(url, {
+            method: cfg.method || "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body,
+        })
+        if (!res.ok) throw new Error(`${cfg.method || "POST"} ${url} -> ${res.status}`)
+
+        // --- Link creation (group_id, room_id, ...) ---
+        // Two logics depending on whether the link property is an iterator:
+        // - Link prop IN iterators: one link value per scope entry (ex. group A
+        //   on slot 1, group B on slot 2 — same time slot created per group)
+        // - Link prop NOT in iterators: ALL selected values linked to EACH row
+        //   (ex. groups A+B both linked to every slot)
+        try {
+            const result = await res.json()
+            const stored = result.stored || []
+            const iterators = addModel.iterators || []
+
+            // Extract inserted row IDs from the response
+            // Response format: { stored: [{ entitiesToInsert: { <entity>: { rowId } } }] }
+            const insertedIds = stored.map((s) => {
+                const ent = s.entitiesToInsert && s.entitiesToInsert[entity]
+                return ent ? ent.rowId : null
+            }).filter((id) => id != null)
+
+            if (insertedIds.length) {
+                for (const [propKey, def] of Object.entries(linkProps)) {
+                    const linkEntity = def.linkEntity
+                    const fk = def.linkId // ex. "period_id" (FK to main entity in link table)
+                    // Column name in the link table referencing the foreign entity.
+                    // Use the property name (ex. "group_id") which matches the link
+                    // table column by convention. def.key ("id") is the FOREIGN
+                    // entity's PK — using it here would collide with the link row's
+                    // own primary key and cause UPDATEs instead of INSERTs.
+                    // Optional def.linkKey overrides the column name if needed.
+                    const key = def.linkKey || propKey // ex. "group_id"
+                    const isIterator = iterators.includes(propKey)
+
+                    const linkRows = []
+                    if (isIterator) {
+                        // Logic 1: one link value per scope entry (from the entry itself)
+                        entries.forEach((entry, idx) => {
+                            const vid = entry[propKey]
+                            const rowId = insertedIds[idx]
+                            if (vid != null && vid !== "" && rowId != null) {
+                                const values = Array.isArray(vid) ? vid : [vid]
+                                for (const v of values) {
+                                    linkRows.push({ [fk]: rowId, [key]: v })
+                                }
+                            }
+                        })
+                    } else {
+                        // Logic 2: ALL selected values from the form linked to EACH row
+                        const selected = formValues[propKey]
+                        const values = (Array.isArray(selected) ? selected : [selected]).filter((v) => v != null && v !== "")
+                        for (const rowId of insertedIds) {
+                            for (const v of values) {
+                                linkRows.push({ [fk]: rowId, [key]: v })
+                            }
+                        }
+                    }
+
+                    if (linkRows.length) {
+                        const linkRes = await fetch(`/core/v1/${linkEntity}`, {
+                            method: "POST",
+                            credentials: "include",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(linkRows),
+                        })
+                        if (!linkRes.ok) {
+                            console.warn(`[bo2] mass-add link insert failed for ${linkEntity}: ${linkRes.status}`)
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+            console.warn("[bo2] mass-add link creation failed:", e.message)
+        }
+
+        await refetch()
+        toast(t("requestRegistered", "Request registered"), "success")
     }
 
     // Default sort from list.params.order (e.g. { n_fn: "asc" })
