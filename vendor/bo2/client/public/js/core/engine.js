@@ -1646,12 +1646,35 @@ export function renderBoPage(viewModel, options = {}) {
             }
             const def = defs[propertyId] || {}
             let v = formValues[propertyId]
-            if (v == null || v === "") continue
+            // Skip empty values, incl. empty arrays (ex. multi-select left empty:
+            // posting [] on an int column would become parseInt([]) = NaN server-side)
+            if (v == null || v === "" || (Array.isArray(v) && !v.length)) continue
             if (def.type === "date" && typeof v === "string") {
                 const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
                 v = m ? `${m[3]}-${m[2]}-${m[1]}` : v
             }
             baseRow[propertyId] = v
+        }
+
+        // Complete the base row with every other attribute actually entered in the
+        // add panel: all seized attributes must be transmitted to core/v1/:entity on
+        // Add, even when posts.add.body does not map them (ex. email/tel_cell on
+        // bo/add/cours_teacher, which declares no body mapping). Excluded:
+        // - link properties (inserted into the link tables after the main POST)
+        // - iterator keys (their per-row values come from the scope entries)
+        // - keys already set by the mapping (the mapping wins, incl. static values)
+        // Empty values are skipped, as in the mapping path above.
+        const iteratorKeys = addModel.iterators || []
+        for (const [key, v] of Object.entries(formValues)) {
+            if (key in baseRow || linkProps[key] || iteratorKeys.includes(key)) continue
+            if (v == null || v === "" || (Array.isArray(v) && !v.length)) continue
+            const def = defs[key] || {}
+            let val = v
+            if (def.type === "date" && typeof val === "string") {
+                const m = val.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+                val = m ? `${m[3]}-${m[2]}-${m[1]}` : val
+            }
+            baseRow[key] = val
         }
 
         // Merge each scope entry with the base row, EXCLUDING link properties
